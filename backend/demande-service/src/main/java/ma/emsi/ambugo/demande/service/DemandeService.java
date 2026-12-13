@@ -6,6 +6,8 @@ import ma.emsi.ambugo.demande.event.DemandeCreeeEvent;
 import ma.emsi.ambugo.demande.model.DemandeTransport;
 import ma.emsi.ambugo.demande.model.StatutDemande;
 import ma.emsi.ambugo.demande.repository.DemandeTransportRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,8 @@ import java.util.List;
 
 @Service
 public class DemandeService {
+
+    private static final Logger log = LoggerFactory.getLogger(DemandeService.class);
 
     private final DemandeTransportRepository repo;
     private final ApplicationEventPublisher evenements;
@@ -78,6 +82,40 @@ public class DemandeService {
         }
         d.setStatut(StatutDemande.ANNULEE);
         return DemandeDto.de(d);
+    }
+
+    /**
+     * reservation.confirmee : une offre a été acceptée, la demande passe à CONFIRMEE.
+     * Le client ne peut donc plus l'annuler. Un message reçu deux fois ne change rien.
+     */
+    @Transactional
+    public void reservationConfirmee(Long demandeId) {
+        DemandeTransport d = repo.findById(demandeId).orElse(null);
+        if (d == null) {
+            log.warn("reservation.confirmee pour la demande {} inconnue, ignoré", demandeId);
+            return;
+        }
+        if (d.getStatut() == StatutDemande.EN_ATTENTE_OFFRES) {
+            d.setStatut(StatutDemande.CONFIRMEE);
+            log.info("Demande {} confirmée", demandeId);
+        } else if (d.getStatut() == StatutDemande.ANNULEE) {
+            // le client a annulé juste avant que l'offre soit acceptée
+            log.warn("Demande {} déjà annulée mais une réservation a été confirmée", demandeId);
+        }
+    }
+
+    /** mission.terminee : l'ambulancier a fini la mission, la demande passe à TERMINEE. */
+    @Transactional
+    public void missionTerminee(Long demandeId) {
+        DemandeTransport d = repo.findById(demandeId).orElse(null);
+        if (d == null) {
+            log.warn("mission.terminee pour la demande {} inconnue, ignoré", demandeId);
+            return;
+        }
+        if (d.getStatut() != StatutDemande.TERMINEE) {
+            d.setStatut(StatutDemande.TERMINEE);
+            log.info("Demande {} terminée", demandeId);
+        }
     }
 
     private DemandeTransport trouver(Long id) {
