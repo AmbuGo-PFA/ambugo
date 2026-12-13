@@ -4,6 +4,7 @@ import ma.emsi.ambugo.reservation.dto.ReservationDto;
 import ma.emsi.ambugo.reservation.event.MissionTermineeEvent;
 import ma.emsi.ambugo.reservation.event.ReservationConfirmeeEvent;
 import ma.emsi.ambugo.reservation.model.*;
+import ma.emsi.ambugo.reservation.repository.AvisRepository;
 import ma.emsi.ambugo.reservation.repository.DemandeRepository;
 import ma.emsi.ambugo.reservation.repository.HistoriqueStatutRepository;
 import ma.emsi.ambugo.reservation.repository.OffreRepository;
@@ -41,6 +42,7 @@ class ReservationServiceTest {
     @Mock private DemandeRepository demandes;
     @Mock private HistoriqueStatutRepository historique;
     @Mock private ApplicationEventPublisher evenements;
+    @Mock private AvisRepository avis;
 
     @InjectMocks
     private ReservationService service;
