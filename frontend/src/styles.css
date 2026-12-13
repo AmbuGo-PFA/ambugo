@@ -247,3 +247,14 @@ a.retour { color: var(--vert); font-weight: 600; text-decoration: none; font-siz
 .ajout-specialite > div { display: flex; flex-direction: column; }
 .ajout-specialite button { margin: 0; }
 @media (max-width: 860px) { .ajout-specialite { grid-template-columns: 1fr; } }
+
+/* ---- Tableau de bord client (AMB-40) ---- */
+.offres { margin: 0 0 12px; padding: 12px 14px; background: #f8faf9; border: 1px solid #e5e7eb; border-radius: 10px; }
+.tri { display: flex; gap: 4px; background: #eef2ef; padding: 3px; border-radius: 8px; }
+.tri button { margin: 0; padding: 5px 10px; font-size: 13px; background: transparent; color: #374151; font-weight: 500; }
+.tri button:hover { background: rgba(255, 255, 255, 0.6); }
+.tri button.actif { background: #fff; color: var(--vert); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+.offre { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eceeed; }
+.offre:last-child { border-bottom: none; }
+.prix-offre { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; background: #fff; }
