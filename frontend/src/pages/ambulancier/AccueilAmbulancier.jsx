@@ -5,6 +5,9 @@ import { rolesDuToken } from '../../auth/oidcConfig.js'
 import { TYPES } from '../../components/MesDemandes.jsx'
 import EnteteAmbulancier from '../../components/ambulancier/EnteteAmbulancier.jsx'
 import EnregistrerAmbulance from '../../components/ambulancier/EnregistrerAmbulance.jsx'
+import Disponibilite from '../../components/ambulancier/Disponibilite.jsx'
+import DemandesProches from '../../components/ambulancier/DemandesProches.jsx'
+import MesOffres from '../../components/ambulancier/MesOffres.jsx'
 
 /**
  * Accueil de l'ambulancier.
@@ -16,6 +19,7 @@ export default function AccueilAmbulancier() {
   // undefined = chargement, null = pas encore d'ambulance
   const [ambulance, setAmbulance] = useState(undefined)
   const [erreur, setErreur] = useState('')
+  const [offresEnvoyees, setOffresEnvoyees] = useState(0) // recharge « Mes offres » après un envoi
 
   useEffect(() => {
     if (!estAmbulancier) return
@@ -57,6 +61,11 @@ export default function AccueilAmbulancier() {
               </span>
             </div>
           </section>
+
+          {/* AMB-39 : disponibilité, demandes proches et offres envoyées */}
+          <Disponibilite ambulance={ambulance} onChange={setAmbulance} />
+          {ambulance.disponible && <DemandesProches onOffreEnvoyee={() => setOffresEnvoyees((n) => n + 1)} />}
+          <MesOffres rafraichir={offresEnvoyees} />
         </main>
       )}
     </div>

@@ -258,3 +258,28 @@ a.retour { color: var(--vert); font-weight: 600; text-decoration: none; font-siz
 .offre:last-child { border-bottom: none; }
 .prix-offre { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; background: #fff; }
+
+/* ---- Tableau de bord ambulancier (AMB-39) ---- */
+.ecran .ligne-titre { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ecran .interrupteur { flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; background: var(--bordure-champ); transition: background 0.2s; }
+.ecran .interrupteur span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
+.ecran .interrupteur.actif { background: var(--succes); }
+.ecran .interrupteur.actif span { transform: translateX(22px); }
+.ecran .interrupteur:disabled { opacity: 0.6; cursor: default; }
+.ecran .interrupteur:hover { background: var(--bordure-champ); }
+.ecran .interrupteur.actif:hover { background: var(--succes); }
+.ecran .interrupteur:focus-visible { outline: 3px solid var(--primaire); outline-offset: 2px; }
+.ecran .lien-bouton { color: var(--primaire); font-size: 13px; text-decoration: underline; }
+.ecran .carte-demande { border-top: 1px solid var(--bordure); margin-top: 12px; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.ecran .trajet { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.ecran .trajet .point { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+.ecran .trajet .point.depart { background: var(--succes); }
+.ecran .trajet .point.destination { background: var(--urgence-texte); }
+.ecran .bouton-petit { align-self: flex-start; padding: 10px 16px; border-radius: 10px; background: var(--primaire); color: #FFFFFF; font-size: 14px; font-weight: 700; }
+.ecran .bouton-petit:hover { background: var(--primaire-fonce); }
+.ecran .bouton-petit:disabled { opacity: 0.6; cursor: default; }
+.ecran .bouton-petit.secondaire { background: #FFFFFF; color: var(--texte); border: 1px solid var(--bordure-champ); }
+.ecran .bouton-petit.secondaire:hover { background: var(--fond-neutre); }
+.ecran .formulaire-prix { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
+.ecran .ligne-boutons { display: flex; justify-content: flex-end; gap: 8px; }
+.ecran .ligne-offre { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; border-top: 1px solid var(--bordure); margin-top: 10px; padding-top: 10px; }
