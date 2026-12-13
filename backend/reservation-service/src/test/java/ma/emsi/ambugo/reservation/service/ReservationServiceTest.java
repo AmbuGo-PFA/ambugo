@@ -1,6 +1,7 @@
 package ma.emsi.ambugo.reservation.service;
 
 import ma.emsi.ambugo.reservation.dto.ReservationDto;
+import ma.emsi.ambugo.reservation.event.MissionTermineeEvent;
 import ma.emsi.ambugo.reservation.event.ReservationConfirmeeEvent;
 import ma.emsi.ambugo.reservation.model.*;
 import ma.emsi.ambugo.reservation.repository.DemandeRepository;
@@ -158,5 +159,76 @@ class ReservationServiceTest {
         assertThatThrownBy(() -> service.consulter(5L, "quelqu-un-d-autre"))
                 .isInstanceOf(ResponseStatusException.class)
                 .satisfies(e -> assertThat(statutDe(e)).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    private Reservation mission(StatutMission statut) {
+        Reservation r = new Reservation();
+        r.setId(5L);
+        r.setDemandeId(6L);
+        r.setOffreId(1L);
+        r.setClientId(CLIENT);
+        r.setAmbulancierId("amb-a");
+        r.setStatut(statut);
+        when(reservations.findById(5L)).thenReturn(Optional.of(r));
+        return r;
+    }
+
+    @Test
+    @DisplayName("Mission : passe à l'étape suivante et l'enregistre dans l'historique")
+    void avancer() {
+        mission(StatutMission.CONFIRMEE);
+        when(reservations.saveAndFlush(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        ReservationDto dto = service.avancer(5L, StatutMission.EN_ROUTE, "amb-a");
+
+        assertThat(dto.statut()).isEqualTo(StatutMission.EN_ROUTE);
+        verify(historique).save(any(HistoriqueStatut.class));
+        verifyNoInteractions(evenements);
+    }
+
+    @Test
+    @DisplayName("Mission : impossible de sauter une étape (409)")
+    void sauterUneEtape() {
+        mission(StatutMission.CONFIRMEE);
+
+        assertThatThrownBy(() -> service.avancer(5L, StatutMission.ARRIVE, "amb-a"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(e -> assertThat(statutDe(e)).isEqualTo(HttpStatus.CONFLICT))
+                .hasMessageContaining("EN_ROUTE");
+    }
+
+    @Test
+    @DisplayName("Mission : seul son ambulancier peut la faire avancer (403)")
+    void autreAmbulancier() {
+        mission(StatutMission.CONFIRMEE);
+
+        assertThatThrownBy(() -> service.avancer(5L, StatutMission.EN_ROUTE, "amb-b"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(e -> assertThat(statutDe(e)).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
+    @DisplayName("Mission : à TERMINEE, l'événement mission.terminee est publié")
+    void terminer() {
+        mission(StatutMission.ARRIVE);
+        when(reservations.saveAndFlush(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        service.avancer(5L, StatutMission.TERMINEE, "amb-a");
+
+        ArgumentCaptor<MissionTermineeEvent> event = ArgumentCaptor.forClass(MissionTermineeEvent.class);
+        verify(evenements).publishEvent(event.capture());
+        assertThat(event.getValue().reservationId()).isEqualTo(5L);
+        assertThat(event.getValue().demandeId()).isEqualTo(6L);
+        assertThat(event.getValue().dateFin()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Mission : une mission terminée ne bouge plus (409)")
+    void dejaTerminee() {
+        mission(StatutMission.TERMINEE);
+
+        assertThatThrownBy(() -> service.avancer(5L, StatutMission.TERMINEE, "amb-a"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(e -> assertThat(statutDe(e)).isEqualTo(HttpStatus.CONFLICT));
     }
 }

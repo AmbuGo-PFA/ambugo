@@ -1,6 +1,7 @@
 package ma.emsi.ambugo.reservation.service;
 
 import ma.emsi.ambugo.reservation.dto.ReservationDto;
+import ma.emsi.ambugo.reservation.event.MissionTermineeEvent;
 import ma.emsi.ambugo.reservation.event.ReservationConfirmeeEvent;
 import ma.emsi.ambugo.reservation.model.*;
 import ma.emsi.ambugo.reservation.repository.DemandeRepository;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -89,6 +91,38 @@ public class ReservationService {
                 r.getId(), r.getDemandeId(), r.getOffreId(), r.getAmbulancierId(), r.getPrix()));
 
         return ReservationDto.de(r, offre.getNomAmbulancier(), etapes);
+    }
+
+    /**
+     * AMB-36 : l'ambulancier fait avancer sa mission d'une étape :
+     * CONFIRMEE -> EN_ROUTE -> PRIS_EN_CHARGE -> ARRIVE -> TERMINEE.
+     * Pas de saut d'étape ni de retour en arrière. À TERMINEE, mission.terminee est publié.
+     * Si deux changements arrivent en même temps (deux onglets), @Version refuse le second (409).
+     */
+    @Transactional
+    public ReservationDto avancer(Long id, StatutMission demande, String ambulancierId) {
+        Reservation r = reservations.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        if (!r.getAmbulancierId().equals(ambulancierId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette mission n'est pas la vôtre");
+        }
+        StatutMission attendu = r.getStatut().suivant();
+        if (attendu == null) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette mission est déjà finie");
+        }
+        if (demande != attendu) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Étape suivante attendue : " + attendu);
+        }
+
+        r.setStatut(attendu);
+        r = reservations.saveAndFlush(r);   // le verrou optimiste vérifie la version ici
+        historique.save(new HistoriqueStatut(r.getId(), attendu));
+
+        if (attendu == StatutMission.TERMINEE) {
+            evenements.publishEvent(new MissionTermineeEvent(
+                    r.getId(), r.getDemandeId(), r.getAmbulancierId(), LocalDateTime.now()));
+        }
+        return dto(r);
     }
 
     @Transactional(readOnly = true)

@@ -3,6 +3,7 @@ package ma.emsi.ambugo.reservation.web;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import ma.emsi.ambugo.reservation.dto.ChangementStatutRequest;
 import ma.emsi.ambugo.reservation.dto.ReservationDto;
 import ma.emsi.ambugo.reservation.dto.ReservationRequest;
 import ma.emsi.ambugo.reservation.service.ReservationService;
@@ -50,5 +51,13 @@ public class ReservationController {
     @Operation(summary = "Détail d'une réservation, avec ses étapes (son client ou son ambulancier)")
     public ReservationDto consulter(@PathVariable Long id, JwtAuthenticationToken auth) {
         return service.consulter(id, auth.getName());
+    }
+
+    @PutMapping("/{id}/statut")
+    @PreAuthorize("hasRole('AMBULANCIER')")
+    @Operation(summary = "Passer ma mission à l'étape suivante (EN_ROUTE, PRIS_EN_CHARGE, ARRIVE, TERMINEE)")
+    public ReservationDto avancer(@PathVariable Long id, @Valid @RequestBody ChangementStatutRequest req,
+                                  JwtAuthenticationToken auth) {
+        return service.avancer(id, req.statut(), auth.getName());
     }
 }
