@@ -4,6 +4,7 @@ import { useAuth } from 'react-oidc-context'
 import api, { messageErreur } from '../api.js'
 import { rolesDuToken } from '../auth/oidcConfig.js'
 import ValidationComptes from '../components/ValidationComptes.jsx'
+import Supervision from '../components/Supervision.jsx'
 
 const LIBELLES = {
   CLIENT: 'Client',
@@ -35,7 +36,7 @@ export default function Espace() {
 
   return (
     <div className="page-centre">
-      <div className="carte large">
+      <div className={`carte ${profil?.role === 'ADMIN' ? 'tres-large' : 'large'}`}>
         <div className="entete">
           <h1 className="logo">AmbuGo</h1>
           <button className="petit" onClick={() => auth.signoutRedirect()}>Se déconnecter</button>
@@ -51,6 +52,7 @@ export default function Espace() {
             {profil.role === 'CLIENT' && (
               <Link className="bouton-secondaire" to="/demander">Demander un ambulancier</Link>
             )}
+            {profil.role === 'ADMIN' && <Supervision />}
             {profil.role === 'ADMIN' && <ValidationComptes />}
           </>
         )}
