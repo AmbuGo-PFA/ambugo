@@ -1,6 +1,7 @@
 package ma.emsi.ambugo.reservation.kafka;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ma.emsi.ambugo.reservation.event.MissionTermineeEvent;
 import ma.emsi.ambugo.reservation.event.ReservationConfirmeeEvent;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.common.serialization.StringSerializer;
@@ -36,5 +37,10 @@ public class KafkaConfig {
     @Bean
     NewTopic topicReservationConfirmee() {
         return TopicBuilder.name(ReservationConfirmeeEvent.TOPIC).partitions(1).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic topicMissionTerminee() {
+        return TopicBuilder.name(MissionTermineeEvent.TOPIC).partitions(1).replicas(1).build();
     }
 }

@@ -1,5 +1,6 @@
 package ma.emsi.ambugo.reservation.kafka;
 
+import ma.emsi.ambugo.reservation.event.MissionTermineeEvent;
 import ma.emsi.ambugo.reservation.event.ReservationConfirmeeEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,18 @@ public class PublicateurEvenements {
                         log.error("Échec de l'envoi de reservation.confirmee pour la demande {}", event.demandeId(), erreur);
                     } else {
                         log.info("reservation.confirmee envoyé pour la demande {}", event.demandeId());
+                    }
+                });
+    }
+
+    @TransactionalEventListener
+    public void missionTerminee(MissionTermineeEvent event) {
+        kafka.send(MissionTermineeEvent.TOPIC, String.valueOf(event.demandeId()), event)
+                .whenComplete((resultat, erreur) -> {
+                    if (erreur != null) {
+                        log.error("Échec de l'envoi de mission.terminee pour la demande {}", event.demandeId(), erreur);
+                    } else {
+                        log.info("mission.terminee envoyé pour la demande {}", event.demandeId());
                     }
                 });
     }
