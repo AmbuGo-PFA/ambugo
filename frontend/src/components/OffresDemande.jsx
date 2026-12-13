@@ -15,11 +15,12 @@ function tempsRestant(expiration, maintenant) {
  * Offres reçues pour une demande (AMB-40, routes d'AMB-29 dans reservation-service).
  * La liste se recharge toutes les 10 secondes : de nouvelles offres arrivent, d'autres expirent.
  */
-export default function OffresDemande({ demandeId }) {
+export default function OffresDemande({ demandeId, onReservee }) {
   const [tri, setTri] = useState('prix')
   const [offres, setOffres] = useState(null)
   const [erreur, setErreur] = useState('')
   const [maintenant, setMaintenant] = useState(Date.now())
+  const [envoi, setEnvoi] = useState(null) // offre en cours de réservation
 
   useEffect(() => {
     let actif = true
@@ -32,6 +33,20 @@ export default function OffresDemande({ demandeId }) {
     const horloge = setInterval(() => setMaintenant(Date.now()), 1000)
     return () => { actif = false; clearInterval(rechargement); clearInterval(horloge) }
   }, [demandeId, tri])
+
+  /** Le client choisit une offre : la réservation est créée (AMB-31), les autres offres sont refusées. */
+  async function choisir(offre) {
+    setEnvoi(offre.id)
+    setErreur('')
+    try {
+      const { data } = await api.post('/reservations', { offreId: offre.id })
+      onReservee?.(data)
+    } catch (err) {
+      setErreur(messageErreur(err)) // 409 : offre expirée ou demande déjà réservée
+    } finally {
+      setEnvoi(null)
+    }
+  }
 
   // on cache tout de suite une offre expirée, sans attendre le prochain rechargement
   const visibles = offres?.filter((o) => new Date(o.dateExpiration) > maintenant)
@@ -69,8 +84,9 @@ export default function OffresDemande({ demandeId }) {
           </div>
           <div className="prix-offre">
             <b>{Number(o.prix).toFixed(2)} MAD</b>
-            {/* le choix d'une offre arrive avec la réservation (AMB-31) */}
-            <button className="petit" disabled title="Bientôt disponible">Choisir</button>
+            <button className="petit" disabled={envoi !== null} onClick={() => choisir(o)}>
+              {envoi === o.id ? 'Réservation…' : 'Choisir'}
+            </button>
           </div>
         </div>
       ))}
