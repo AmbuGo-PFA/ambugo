@@ -17,17 +17,21 @@ export default function Espace() {
   const auth = useAuth()
   const [profil, setProfil] = useState(null)
   const [erreur, setErreur] = useState('')
-  const estAmbulancier = rolesDuToken(auth.user).includes('AMBULANCIER')
+  const roles = rolesDuToken(auth.user)
+  const estAmbulancier = roles.includes('AMBULANCIER')
+  const estGestionnaire = roles.includes('GESTIONNAIRE_CLINIQUE')
 
   useEffect(() => {
-    if (estAmbulancier) return
+    if (estAmbulancier || estGestionnaire) return
     api.get('/users/me')
       .then(({ data }) => setProfil(data))
       .catch((err) => setErreur(messageErreur(err)))
-  }, [estAmbulancier])
+  }, [estAmbulancier, estGestionnaire])
 
   // L'ambulancier a son propre espace (écrans mobiles des maquettes)
   if (estAmbulancier) return <Navigate to="/ambulancier" replace />
+  // Le gestionnaire de clinique a son tableau de bord (AMB-38)
+  if (estGestionnaire) return <Navigate to="/clinique" replace />
 
   return (
     <div className="page-centre">
