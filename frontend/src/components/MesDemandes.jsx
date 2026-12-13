@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react'
 import api, { messageErreur } from '../api.js'
 import OffresDemande from './OffresDemande.jsx'
 import SuiviMission, { STATUTS_MISSION } from './SuiviMission.jsx'
+import ReponseClinique from './ReponseClinique.jsx'
 
 export const STATUTS = {
   EN_ATTENTE_OFFRES: "En attente d'offres",
@@ -82,6 +83,8 @@ export default function MesDemandes({ rafraichir }) {
                 {r.nomAmbulancier} · {Number(r.prix).toFixed(2)} MAD
               </div>
             )}
+            {/* AMB-37 : réponse de la clinique AmbuGo de destination */}
+            {r && d.cliniqueId && <ReponseClinique demandeId={d.id} />}
           </div>
           {r && (
             <div className="actions">
