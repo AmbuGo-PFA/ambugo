@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from 'react-oidc-context'
 import api, { messageErreur } from '../../api.js'
 import { rolesDuToken } from '../../auth/oidcConfig.js'
+import Admissions from '../../components/clinique/Admissions.jsx'
 import FicheClinique from '../../components/clinique/FicheClinique.jsx'
 import LitsSpecialites from '../../components/clinique/LitsSpecialites.jsx'
 
@@ -20,7 +21,7 @@ export default function EspaceClinique() {
   const estGestionnaire = rolesDuToken(auth.user).includes('GESTIONNAIRE_CLINIQUE')
   // undefined = chargement, null = pas encore de fiche
   const [clinique, setClinique] = useState(undefined)
-  const [onglet, setOnglet] = useState('lits')
+  const [onglet, setOnglet] = useState('admissions')
   const [erreur, setErreur] = useState('')
 
   useEffect(() => {
@@ -74,14 +75,7 @@ export default function EspaceClinique() {
               ))}
             </div>
 
-            {onglet === 'admissions' && (
-              <section className="validation">
-                <h2>Demandes d'admission</h2>
-                <p className="note">
-                  Bientôt : les patients transportés vers votre clinique apparaîtront ici (AMB-37).
-                </p>
-              </section>
-            )}
+            {onglet === 'admissions' && <Admissions />}
             {onglet === 'lits' && <LitsSpecialites />}
             {onglet === 'fiche' && <FicheClinique clinique={clinique} onEnregistree={ficheEnregistree} />}
           </>

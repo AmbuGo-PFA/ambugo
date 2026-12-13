@@ -29,6 +29,8 @@ public class SecurityConfig {
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
                 // la fiche de SA clinique : réservé au gestionnaire
                 .requestMatchers("/api/cliniques/ma-clinique/**").hasRole("GESTIONNAIRE_CLINIQUE")
+                // AMB-37 : le client consulte la réponse de la clinique à sa demande
+                .requestMatchers("/api/cliniques/admissions/**").hasRole("CLIENT")
                 // la liste et le détail : tout utilisateur connecté (le client choisit sa destination)
                 .anyRequest().authenticated())
             // 401 et 403 au format {"message": "..."}, comme les autres erreurs
