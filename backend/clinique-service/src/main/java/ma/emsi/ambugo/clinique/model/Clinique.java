@@ -3,6 +3,8 @@ package ma.emsi.ambugo.clinique.model;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "clinique")
@@ -34,6 +36,11 @@ public class Clinique {
     @Column(name = "date_creation", nullable = false, updatable = false)
     private LocalDateTime dateCreation;
 
+    /** AMB-34 : les spécialités et leurs lits, triées par nom. */
+    @OneToMany(mappedBy = "clinique")
+    @OrderBy("nom ASC")
+    private List<Specialite> specialites = new ArrayList<>();
+
     @PrePersist
     void avantCreation() {
         dateCreation = LocalDateTime.now();
@@ -54,4 +61,5 @@ public class Clinique {
     public String getTelephone() { return telephone; }
     public void setTelephone(String telephone) { this.telephone = telephone; }
     public LocalDateTime getDateCreation() { return dateCreation; }
+    public List<Specialite> getSpecialites() { return specialites; }
 }
