@@ -8,7 +8,7 @@ function formaterDate(iso) {
 
 /**
  * Missions de l'ambulancier : les offres que les clients ont choisies (GET /reservations/missions, AMB-31).
- * Rechargées toutes les 15 secondes. Les boutons pour faire avancer la mission arrivent avec AMB-36.
+ * Rechargées toutes les 15 secondes. Le suivi a un bouton pour passer à l'étape suivante (AMB-36).
  */
 export default function MesMissions() {
   const [missions, setMissions] = useState(null)
@@ -53,7 +53,10 @@ export default function MesMissions() {
               </button>
             </div>
           </div>
-          {ouverte === m.id && <SuiviMission reservationId={m.id} />}
+          {ouverte === m.id && (
+            <SuiviMission reservationId={m.id} pourAmbulancier
+                          onChange={(data) => setMissions((liste) => liste.map((x) => (x.id === data.id ? data : x)))} />
+          )}
         </Fragment>
       ))}
     </section>

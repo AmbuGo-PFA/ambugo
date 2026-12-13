@@ -305,3 +305,28 @@ select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font
 .reponse-clinique { margin-top: 4px; font-size: 13px; font-weight: 600; }
 .reponse-clinique.acceptee { color: var(--vert-fonce); }
 .reponse-clinique.refusee { color: #b42318; }
+
+/* ---- Supervision admin (AMB-51) ---- */
+.tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 12px 0 18px; }
+.tuile { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 12px; background: #f8faf9; }
+.tuile-libelle { font-size: 13px; color: var(--gris); }
+.tuile-valeur { font-size: 26px; color: var(--vert-fonce); }
+.tuile-detail { font-size: 12px; color: var(--gris); min-height: 15px; }
+.graphiques { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.graphique { padding: 14px 16px; border: 1px solid #e5e7eb; border-radius: 12px; }
+.graphique h3 { margin: 0 0 10px; font-size: 15px; }
+.barre-ligne { display: grid; grid-template-columns: 110px 1fr 36px; align-items: center; gap: 10px; padding: 4px 0; font-size: 13px; }
+.barre-piste { height: 12px; background: #eef2f0; border-radius: 99px; overflow: hidden; }
+.barre { display: block; height: 100%; background: var(--vert); border-radius: 99px; }
+.barre-valeur { text-align: right; font-weight: 600; }
+
+/* ---- Avancer la mission (AMB-36) et noter l'ambulancier (AMB-35) ---- */
+.suivi > button { margin-top: 10px; }
+.notation { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid #e5e7eb; }
+.notation b { width: 100%; font-size: 14px; }
+.notation input { flex: 1; min-width: 200px; margin: 0; }
+.choix-etoiles { display: flex; gap: 2px; }
+.choix-etoiles button { margin: 0; padding: 0 2px; background: none; color: #d1d5db; font-size: 26px; line-height: 1; }
+.choix-etoiles button:hover { background: none; color: #f59e0b; }
+.choix-etoiles button.pleine { color: #f59e0b; }
+.etoiles { color: #f59e0b; letter-spacing: 1px; }
