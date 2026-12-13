@@ -8,6 +8,7 @@ import EnregistrerAmbulance from '../../components/ambulancier/EnregistrerAmbula
 import Disponibilite from '../../components/ambulancier/Disponibilite.jsx'
 import DemandesProches from '../../components/ambulancier/DemandesProches.jsx'
 import MesOffres from '../../components/ambulancier/MesOffres.jsx'
+import MesMissions from '../../components/ambulancier/MesMissions.jsx'
 
 /**
  * Accueil de l'ambulancier.
@@ -65,6 +66,7 @@ export default function AccueilAmbulancier() {
           {/* AMB-39 : disponibilité, demandes proches et offres envoyées */}
           <Disponibilite ambulance={ambulance} onChange={setAmbulance} />
           {ambulance.disponible && <DemandesProches onOffreEnvoyee={() => setOffresEnvoyees((n) => n + 1)} />}
+          <MesMissions />
           <MesOffres rafraichir={offresEnvoyees} />
         </main>
       )}

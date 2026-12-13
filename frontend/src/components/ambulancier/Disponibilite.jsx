@@ -38,6 +38,13 @@ export default function Disponibilite({ ambulance, onChange }) {
     navigator.geolocation.getCurrentPosition(
       (p) => envoyerPosition({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => {
+        // GPS refusé : on garde la dernière position connue (par exemple celle choisie sur la carte
+        // avant un rechargement de la page), sinon l'ambulancier sort de la sélection après 10 min.
+        if (ambulance.lat != null && ambulance.lng != null) {
+          positionManuelle.current = { lat: ambulance.lat, lng: ambulance.lng }
+          envoyerPosition(positionManuelle.current)
+          return
+        }
         setCarteOuverte(true)
         setErreur('Position refusée par le navigateur : placez-vous sur la carte.')
       },

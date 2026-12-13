@@ -283,3 +283,15 @@ select { padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font
 .ecran .formulaire-prix { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
 .ecran .ligne-boutons { display: flex; justify-content: flex-end; gap: 8px; }
 .ecran .ligne-offre { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; border-top: 1px solid var(--bordure); margin-top: 10px; padding-top: 10px; }
+
+/* ---- Suivi de mission (AMB-40) : client et ambulancier ---- */
+.suivi { margin: 0 0 12px; padding: 12px 14px; background: #f8faf9; border: 1px solid #e5e7eb; border-radius: 10px; }
+.etapes { list-style: none; margin: 0; padding: 0; }
+.etapes li { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; color: #9ca3af; }
+.etapes li .note { margin: 0 0 0 auto; }
+.etapes li.faite { color: #111827; font-weight: 600; }
+.etapes .puce { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #d1d5db; background: #fff; }
+.etapes li.faite .puce { border-color: var(--vert); background: var(--vert); }
+.etapes li:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 24px; width: 2px; height: 14px; background: #e5e7eb; transform: translateX(-50%); }
+.ecran .suivi { margin-top: 10px; background: var(--fond-neutre, #f8faf9); border-color: var(--bordure); }
+.ecran .etapes li.faite .puce { border-color: var(--succes); background: var(--succes); }
