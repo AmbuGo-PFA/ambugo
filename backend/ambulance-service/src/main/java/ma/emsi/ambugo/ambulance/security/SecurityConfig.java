@@ -27,7 +27,9 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/actuator/health").permitAll()
-                // tout ce service concerne l'ambulancier connecté (son ambulance, ses demandes proches)
+                // les chiffres de supervision sont réservés à l'admin (AMB-44)
+                .requestMatchers("/api/ambulances/statistiques").hasRole("ADMIN")
+                // le reste concerne l'ambulancier connecté (son ambulance, ses demandes proches)
                 .requestMatchers("/api/ambulances/**").hasRole("AMBULANCIER")
                 .anyRequest().authenticated())
             // 401 et 403 au format {"message": "..."}, comme les autres erreurs
