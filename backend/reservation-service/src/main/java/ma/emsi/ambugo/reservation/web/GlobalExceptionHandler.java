@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -49,5 +50,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> parametre(MethodArgumentTypeMismatchException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", "Paramètre invalide : " + e.getName()));
+    }
+
+    /**
+     * Verrou optimiste (@Version) : la réservation a été modifiée par quelqu'un d'autre
+     * entre la lecture et l'enregistrement. On refuse au lieu d'écraser.
+     */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<Map<String, String>> modifieeEnMemeTemps(ObjectOptimisticLockingFailureException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", "Modifiée en même temps par quelqu'un d'autre, rechargez et réessayez"));
     }
 }
