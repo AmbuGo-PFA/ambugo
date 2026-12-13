@@ -19,5 +19,6 @@
         <module>user-service</module>
         <module>demande-service</module>
         <module>ambulance-service</module>
+        <module>clinique-service</module>
     </modules>
 </project>
