@@ -18,13 +18,16 @@ public record ReservationDto(
         BigDecimal prix,
         StatutMission statut,
         LocalDateTime dateCreation,
-        List<Etape> etapes
+        List<Etape> etapes,
+        Integer noteDonnee
 ) {
     public record Etape(StatutMission statut, LocalDateTime date) {}
 
-    public static ReservationDto de(Reservation r, String nomAmbulancier, List<HistoriqueStatut> historique) {
+    /** noteDonnee : la note laissée par le client (AMB-35), null s'il n'a pas encore noté. */
+    public static ReservationDto de(Reservation r, String nomAmbulancier, List<HistoriqueStatut> historique,
+                                    Integer noteDonnee) {
         return new ReservationDto(r.getId(), r.getDemandeId(), r.getOffreId(), r.getClientId(), r.getAmbulancierId(),
                 nomAmbulancier, r.getPrix(), r.getStatut(), r.getDateCreation(),
-                historique.stream().map(h -> new Etape(h.getStatut(), h.getDate())).toList());
+                historique.stream().map(h -> new Etape(h.getStatut(), h.getDate())).toList(), noteDonnee);
     }
 }

@@ -4,6 +4,7 @@ import ma.emsi.ambugo.reservation.dto.ReservationDto;
 import ma.emsi.ambugo.reservation.event.MissionTermineeEvent;
 import ma.emsi.ambugo.reservation.event.ReservationConfirmeeEvent;
 import ma.emsi.ambugo.reservation.model.*;
+import ma.emsi.ambugo.reservation.repository.AvisRepository;
 import ma.emsi.ambugo.reservation.repository.DemandeRepository;
 import ma.emsi.ambugo.reservation.repository.HistoriqueStatutRepository;
 import ma.emsi.ambugo.reservation.repository.OffreRepository;
@@ -35,14 +36,17 @@ public class ReservationService {
     private final DemandeRepository demandes;
     private final HistoriqueStatutRepository historique;
     private final ApplicationEventPublisher evenements;
+    private final AvisRepository avis;
 
     public ReservationService(ReservationRepository reservations, OffreRepository offres, DemandeRepository demandes,
-                              HistoriqueStatutRepository historique, ApplicationEventPublisher evenements) {
+                              HistoriqueStatutRepository historique, ApplicationEventPublisher evenements,
+                              AvisRepository avis) {
         this.reservations = reservations;
         this.offres = offres;
         this.demandes = demandes;
         this.historique = historique;
         this.evenements = evenements;
+        this.avis = avis;
     }
 
     @Transactional
@@ -90,7 +94,7 @@ public class ReservationService {
         evenements.publishEvent(new ReservationConfirmeeEvent(
                 r.getId(), r.getDemandeId(), r.getOffreId(), r.getAmbulancierId(), r.getPrix()));
 
-        return ReservationDto.de(r, offre.getNomAmbulancier(), etapes);
+        return ReservationDto.de(r, offre.getNomAmbulancier(), etapes, null);
     }
 
     /**
@@ -148,6 +152,7 @@ public class ReservationService {
 
     private ReservationDto dto(Reservation r) {
         String nom = offres.findById(r.getOffreId()).map(Offre::getNomAmbulancier).orElse(null);
-        return ReservationDto.de(r, nom, historique.findByReservationIdOrderByDateAsc(r.getId()));
+        Integer note = avis.findByReservationId(r.getId()).map(a -> a.getNote()).orElse(null);
+        return ReservationDto.de(r, nom, historique.findByReservationIdOrderByDateAsc(r.getId()), note);
     }
 }
