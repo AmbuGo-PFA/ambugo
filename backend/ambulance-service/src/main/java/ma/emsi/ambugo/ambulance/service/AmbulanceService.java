@@ -2,6 +2,7 @@ package ma.emsi.ambugo.ambulance.service;
 
 import ma.emsi.ambugo.ambulance.dto.AmbulanceDto;
 import ma.emsi.ambugo.ambulance.dto.EnregistrementAmbulanceRequest;
+import ma.emsi.ambugo.ambulance.dto.PositionRequest;
 import ma.emsi.ambugo.ambulance.model.Ambulance;
 import ma.emsi.ambugo.ambulance.repository.AmbulanceRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.Locale;
 
 @Service
@@ -52,6 +54,31 @@ public class AmbulanceService {
     @Transactional(readOnly = true)
     public AmbulanceDto monAmbulance(String ambulancierId) {
         return AmbulanceDto.de(trouver(ambulancierId));
+    }
+
+    /**
+     * L'ambulancier se déclare disponible (true) ou indisponible (false).
+     * Indisponible : il ne reçoit plus de nouvelles demandes, sa dernière position est gardée.
+     */
+    @Transactional
+    public AmbulanceDto changerDisponibilite(boolean disponible, String ambulancierId) {
+        Ambulance a = trouver(ambulancierId);
+        a.setDisponible(disponible);
+        return AmbulanceDto.de(a);
+    }
+
+    /**
+     * Enregistre la position actuelle de l'ambulance, avec l'heure.
+     * Une position trop ancienne (plus de 10 minutes) ne sera pas prise en compte
+     * pour trouver les ambulanciers proches (AMB-28).
+     */
+    @Transactional
+    public AmbulanceDto mettreAJourPosition(PositionRequest req, String ambulancierId) {
+        Ambulance a = trouver(ambulancierId);
+        a.setLat(req.lat());
+        a.setLng(req.lng());
+        a.setDatePosition(LocalDateTime.now());
+        return AmbulanceDto.de(a);
     }
 
     Ambulance trouver(String ambulancierId) {

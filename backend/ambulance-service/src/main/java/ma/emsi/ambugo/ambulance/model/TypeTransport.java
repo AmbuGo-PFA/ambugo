@@ -7,5 +7,13 @@ package ma.emsi.ambugo.ambulance.model;
 public enum TypeTransport {
     ASSIS,
     ALLONGE,
-    MEDICALISE
+    MEDICALISE;
+
+    /**
+     * Une ambulance peut faire un transport de son niveau ou d'un niveau inférieur :
+     * MEDICALISE fait tout, ALLONGE fait ALLONGE et ASSIS, ASSIS ne fait que ASSIS.
+     */
+    public boolean peutTransporter(TypeTransport demande) {
+        return this.ordinal() >= demande.ordinal();
+    }
 }

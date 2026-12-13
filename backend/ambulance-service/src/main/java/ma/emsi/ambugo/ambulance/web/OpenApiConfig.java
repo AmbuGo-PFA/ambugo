@@ -1,19 +1,39 @@
 package ma.emsi.ambugo.ambulance.web;
 
-import io.swagger.v3.oas.annotations.OpenAPIDefinition;
-import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
-import io.swagger.v3.oas.annotations.info.Info;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.security.SecurityScheme;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.OAuthFlow;
+import io.swagger.v3.oas.models.security.OAuthFlows;
+import io.swagger.v3.oas.models.security.Scopes;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Ajoute le bouton "Authorize" dans Swagger : on y colle le token d'accès Keycloak
- * pour tester les routes protégées.
+ * Bouton "Authorize" de Swagger : il ouvre la page de connexion Keycloak (client ambugo-frontend, PKCE)
+ * et ajoute ensuite le token à chaque requête. Plus besoin de copier un token à la main.
+ * L'adresse de Keycloak suit la variable KEYCLOAK_URL (local ou serveur Azure).
  */
 @Configuration
-@OpenAPIDefinition(info = @Info(title = "AmbuGo - ambulance-service"),
-        security = @SecurityRequirement(name = "token"))
-@SecurityScheme(name = "token", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class OpenApiConfig {
+
+    @Bean
+    OpenAPI openApi(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String realm) {
+        OAuthFlow connexion = new OAuthFlow()
+                .authorizationUrl(realm + "/protocol/openid-connect/auth")
+                .tokenUrl(realm + "/protocol/openid-connect/token")
+                .scopes(new Scopes().addString("openid", "Connexion OpenID"));
+
+        SecurityScheme keycloak = new SecurityScheme()
+                .type(SecurityScheme.Type.OAUTH2)
+                .flows(new OAuthFlows().authorizationCode(connexion));
+
+        return new OpenAPI()
+                .info(new Info().title("AmbuGo - ambulance-service"))
+                .components(new Components().addSecuritySchemes("keycloak", keycloak))
+                .addSecurityItem(new SecurityRequirement().addList("keycloak"));
+    }
 }

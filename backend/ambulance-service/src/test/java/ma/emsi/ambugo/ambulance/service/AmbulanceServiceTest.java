@@ -2,6 +2,7 @@ package ma.emsi.ambugo.ambulance.service;
 
 import ma.emsi.ambugo.ambulance.dto.AmbulanceDto;
 import ma.emsi.ambugo.ambulance.dto.EnregistrementAmbulanceRequest;
+import ma.emsi.ambugo.ambulance.dto.PositionRequest;
 import ma.emsi.ambugo.ambulance.model.Ambulance;
 import ma.emsi.ambugo.ambulance.model.TypeTransport;
 import ma.emsi.ambugo.ambulance.repository.AmbulanceRepository;
@@ -117,5 +118,48 @@ class AmbulanceServiceTest {
         when(repo.findByAmbulancierId(AMBULANCIER)).thenReturn(Optional.of(a));
 
         assertThat(service.monAmbulance(AMBULANCIER).id()).isEqualTo(4L);
+    }
+
+    private Ambulance ambulanceExistante() {
+        Ambulance a = new Ambulance();
+        a.setId(4L);
+        a.setAmbulancierId(AMBULANCIER);
+        a.setImmatriculation("12345-A-6");
+        a.setType(TypeTransport.MEDICALISE);
+        when(repo.findByAmbulancierId(AMBULANCIER)).thenReturn(Optional.of(a));
+        return a;
+    }
+
+    @Test
+    @DisplayName("Disponibilité : l'ambulancier passe disponible puis indisponible")
+    void disponibilite() {
+        Ambulance a = ambulanceExistante();
+
+        assertThat(service.changerDisponibilite(true, AMBULANCIER).disponible()).isTrue();
+        assertThat(a.isDisponible()).isTrue();
+
+        assertThat(service.changerDisponibilite(false, AMBULANCIER).disponible()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Disponibilité : 404 si l'ambulancier n'a pas encore d'ambulance")
+    void disponibiliteSansAmbulance() {
+        when(repo.findByAmbulancierId(AMBULANCIER)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.changerDisponibilite(true, AMBULANCIER))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(e -> assertThat(statutDe(e)).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    @Test
+    @DisplayName("Position : enregistrée avec l'heure d'envoi")
+    void position() {
+        Ambulance a = ambulanceExistante();
+
+        AmbulanceDto dto = service.mettreAJourPosition(new PositionRequest(33.5731, -7.5898), AMBULANCIER);
+
+        assertThat(dto.lat()).isEqualTo(33.5731);
+        assertThat(dto.lng()).isEqualTo(-7.5898);
+        assertThat(a.getDatePosition()).isNotNull();
     }
 }
