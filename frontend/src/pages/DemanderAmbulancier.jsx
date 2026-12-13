@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import api, { messageErreur } from '../api.js'
@@ -40,6 +40,25 @@ export default function DemanderAmbulancier() {
   const [info, setInfo] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [rafraichir, setRafraichir] = useState(0)
+  const [cliniques, setCliniques] = useState([])
+  const [cliniqueId, setCliniqueId] = useState(null) // destination = une clinique AmbuGo (facultatif)
+
+  useEffect(() => {
+    api.get('/cliniques').then(({ data }) => setCliniques(data)).catch(() => setCliniques([]))
+  }, [])
+
+  const cliniqueChoisie = cliniques.find((c) => c.id === cliniqueId)
+
+  function choisirClinique(e) {
+    const id = e.target.value ? Number(e.target.value) : null
+    setCliniqueId(id)
+    const c = cliniques.find((x) => x.id === id)
+    if (c) {
+      setDestination({ lat: c.lat, lng: c.lng })
+      setForm((f) => ({ ...f, adresseDestination: `${c.nom}, ${c.adresse}` }))
+      setPointActif('depart')
+    }
+  }
 
   const changer = (champ) => (e) => setForm((f) => ({ ...f, [champ]: e.target.value }))
 
@@ -51,6 +70,7 @@ export default function DemanderAmbulancier() {
       if (adresse) setForm((f) => ({ ...f, adresseDepart: adresse }))
     } else {
       setDestination(point)
+      setCliniqueId(null) // destination placée à la main : ce n'est plus une clinique AmbuGo
       const adresse = await adresseDe(point)
       if (adresse) setForm((f) => ({ ...f, adresseDestination: adresse }))
     }
@@ -73,7 +93,7 @@ export default function DemanderAmbulancier() {
         adresseDestination: form.adresseDestination,
         latDestination: destination.lat,
         lngDestination: destination.lng,
-        cliniqueId: null, // le choix d'une clinique viendra avec clinique-service
+        cliniqueId, // null si la destination n'est pas une clinique AmbuGo
         dateSouhaitee: form.dateSouhaitee,
         typeTransport: form.typeTransport,
       })
@@ -82,6 +102,7 @@ export default function DemanderAmbulancier() {
       setDepart(null)
       setDestination(null)
       setPointActif('depart')
+      setCliniqueId(null)
       setRafraichir((n) => n + 1)
     } catch (err) {
       setErreur(messageErreur(err))
@@ -132,6 +153,23 @@ export default function DemanderAmbulancier() {
                 <label htmlFor="adresseDestination">Adresse de destination</label>
                 <input id="adresseDestination" value={form.adresseDestination} onChange={changer('adresseDestination')}
                        placeholder="Hôpital, clinique, domicile…" required />
+
+                <label htmlFor="clinique">Ou choisissez une clinique AmbuGo</label>
+                <select id="clinique" value={cliniqueId ?? ''} onChange={choisirClinique}>
+                  <option value="">Autre destination</option>
+                  {cliniques.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nom} · {c.litsLibres} lit{c.litsLibres > 1 ? 's' : ''} libre{c.litsLibres > 1 ? 's' : ''}
+                    </option>
+                  ))}
+                </select>
+                {cliniqueChoisie && (
+                  <p className="note">
+                    {cliniqueChoisie.specialites.length > 0
+                      ? cliniqueChoisie.specialites.map((s) => `${s.nom} (${s.litsLibres} libre${s.litsLibres > 1 ? 's' : ''})`).join(' · ')
+                      : 'Aucune spécialité renseignée.'}
+                  </p>
+                )}
 
                 <label htmlFor="dateSouhaitee">Date et heure souhaitées</label>
                 <input id="dateSouhaitee" type="datetime-local" min={maintenant()}

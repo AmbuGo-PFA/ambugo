@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import api, { messageErreur } from '../api.js'
+import OffresDemande from './OffresDemande.jsx'
 
 export const STATUTS = {
   EN_ATTENTE_OFFRES: "En attente d'offres",
@@ -22,6 +23,7 @@ function formaterDate(iso) {
 export default function MesDemandes({ rafraichir }) {
   const [demandes, setDemandes] = useState(null)
   const [erreur, setErreur] = useState('')
+  const [ouverte, setOuverte] = useState(null) // demande dont on affiche les offres
 
   useEffect(() => {
     api.get('/demandes/mes-demandes')
@@ -48,7 +50,8 @@ export default function MesDemandes({ rafraichir }) {
       {demandes?.length === 0 && <p className="note">Vous n'avez encore fait aucune demande.</p>}
 
       {demandes?.map((d) => (
-        <div key={d.id} className="demande">
+        <Fragment key={d.id}>
+        <div className="demande">
           <div>
             <div>
               <b>{d.adresseDepart}</b> → <b>{d.adresseDestination}</b>
@@ -59,9 +62,17 @@ export default function MesDemandes({ rafraichir }) {
             </div>
           </div>
           {d.statut === 'EN_ATTENTE_OFFRES' && (
-            <button className="petit refuser" onClick={() => annuler(d.id)}>Annuler</button>
+            <div className="actions">
+              <button className="petit" aria-expanded={ouverte === d.id}
+                      onClick={() => setOuverte(ouverte === d.id ? null : d.id)}>
+                {ouverte === d.id ? 'Masquer les offres' : 'Voir les offres'}
+              </button>
+              <button className="petit refuser" onClick={() => annuler(d.id)}>Annuler</button>
+            </div>
           )}
         </div>
+        {ouverte === d.id && d.statut === 'EN_ATTENTE_OFFRES' && <OffresDemande demandeId={d.id} />}
+        </Fragment>
       ))}
     </section>
   )
