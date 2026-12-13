@@ -105,7 +105,7 @@ export default function MesDemandes({ rafraichir }) {
           )}
         </div>
         {ouverte === d.id && enAttente && <OffresDemande demandeId={d.id} onReservee={reservee} />}
-        {ouverte === d.id && r && <SuiviMission reservationId={r.id} />}
+        {ouverte === d.id && r && <SuiviMission reservationId={r.id} onChange={reservee} />}
         </Fragment>
         )
       })}
