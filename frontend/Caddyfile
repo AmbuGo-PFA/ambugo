@@ -1,0 +1,26 @@
+# Seule porte d'entrée de la plateforme en ligne (ports 80 et 443).
+# Caddy obtient tout seul un certificat HTTPS (Let's Encrypt) pour le nom DOMAIN.
+{$DOMAIN} {
+	encode gzip
+
+	# API : vers la gateway Spring Cloud
+	handle /api/* {
+		reverse_proxy gateway-service:8888
+	}
+
+	# Pages de connexion Keycloak (realm ambugo) et leurs fichiers CSS / images.
+	# La console d'administration (/admin) n'est pas exposée ici.
+	handle /realms/* {
+		reverse_proxy keycloak:8080
+	}
+	handle /resources/* {
+		reverse_proxy keycloak:8080
+	}
+
+	# Le site React : toute autre adresse renvoie index.html (routes du frontend)
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
