@@ -70,7 +70,7 @@ export default function LitsSpecialites() {
   return (
     <section className="validation">
       <div className="entete">
-        <h2>Lits et spécialités</h2>
+        <h2>Vos services</h2>
         {specialites?.length > 0 && (
           <span className="badge">{totalLibres} lits libres sur {totalLits}</span>
         )}

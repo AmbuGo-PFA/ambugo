@@ -52,6 +52,8 @@ services:
       - "8080:8080"
     volumes:
       - ./docker/keycloak:/opt/keycloak/data/import
+      # thème de connexion AmbuGo (AMB-43 / AMB-50)
+      - ./docker/keycloak/themes/ambugo:/opt/keycloak/themes/ambugo
     depends_on:
       postgres:
         condition: service_healthy

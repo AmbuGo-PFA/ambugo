@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAuth, hasAuthParams } from 'react-oidc-context'
+import Logo from '../components/Logo.jsx'
 
 /** Si l'utilisateur n'est pas connecté, on l'envoie sur la page de connexion Keycloak. */
 export default function RouteProtegee({ children }) {
@@ -12,10 +13,16 @@ export default function RouteProtegee({ children }) {
   }, [auth.isLoading, auth.isAuthenticated, auth.activeNavigator])
 
   if (auth.error) {
-    return <div className="page-centre"><div className="carte erreur">Erreur de connexion : {auth.error.message}</div></div>
+    return (
+      <div className="app-attente">
+        <Logo taille={48} />
+        <div className="erreur">Erreur de connexion : {auth.error.message}</div>
+        <button onClick={() => auth.signinRedirect()}>Se reconnecter</button>
+      </div>
+    )
   }
   if (!auth.isAuthenticated) {
-    return <div className="page-centre"><p className="sous-titre">Chargement…</p></div>
+    return <div className="app-attente"><Logo taille={48} /><p>Chargement…</p></div>
   }
   return children
 }

@@ -55,7 +55,7 @@ export default function MesDemandes({ rafraichir }) {
 
   return (
     <section className="validation">
-      <h2>Mes demandes</h2>
+      <h2>Toutes vos demandes</h2>
       {erreur && <div className="erreur">{erreur}</div>}
       {demandes === null && !erreur && <p className="note">Chargement…</p>}
       {demandes?.length === 0 && <p className="note">Vous n'avez encore fait aucune demande.</p>}

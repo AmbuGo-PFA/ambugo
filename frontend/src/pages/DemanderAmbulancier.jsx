@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import api, { messageErreur } from '../api.js'
 import { rolesDuToken } from '../auth/oidcConfig.js'
-import Avertissement from '../components/Avertissement.jsx'
+import AppLayout, { TitrePage } from '../components/AppLayout.jsx'
 import CarteTrajet from '../components/CarteTrajet.jsx'
 import MesDemandes, { TYPES } from '../components/MesDemandes.jsx'
+
+const ONGLETS_CLIENT = [
+  { cle: 'demander', libelle: 'Demander un transport' },
+  { cle: 'demandes', libelle: 'Mes demandes' },
+]
 
 const VIDE = { adresseDepart: '', adresseDestination: '', dateSouhaitee: '', typeTransport: 'ASSIS' }
 
@@ -42,6 +46,7 @@ export default function DemanderAmbulancier() {
   const [rafraichir, setRafraichir] = useState(0)
   const [cliniques, setCliniques] = useState([])
   const [cliniqueId, setCliniqueId] = useState(null) // destination = une clinique AmbuGo (facultatif)
+  const [onglet, setOnglet] = useState('demander')
 
   useEffect(() => {
     api.get('/cliniques').then(({ data }) => setCliniques(data)).catch(() => setCliniques([]))
@@ -104,6 +109,7 @@ export default function DemanderAmbulancier() {
       setPointActif('depart')
       setCliniqueId(null)
       setRafraichir((n) => n + 1)
+      setOnglet('demandes') // les offres arrivent dans « Mes demandes »
     } catch (err) {
       setErreur(messageErreur(err))
     } finally {
@@ -114,98 +120,91 @@ export default function DemanderAmbulancier() {
   const estClient = rolesDuToken(auth.user).includes('CLIENT')
 
   return (
-    <div className="page-haut">
-      <div className="carte tres-large">
-        <div className="entete">
-          <h1 className="logo">AmbuGo</h1>
-          <div className="actions">
-            <Link className="retour" to="/espace">← Mon espace</Link>
-            <button className="petit" onClick={() => auth.signoutRedirect()}>Se déconnecter</button>
-          </div>
-        </div>
+    <AppLayout espace="Client" onglets={ONGLETS_CLIENT} actif={onglet} onOnglet={setOnglet}>
+      {!estClient ? (
+        <div className="erreur">Cette page est réservée aux clients.</div>
+      ) : onglet === 'demandes' ? (
+        <>
+          <TitrePage titre="Mes demandes">Les offres des ambulanciers, la réservation et le suivi de chaque transport.</TitrePage>
+          {info && <div className="info">{info}</div>}
+          <MesDemandes rafraichir={rafraichir} />
+        </>
+      ) : (
+        <>
+          <TitrePage titre="Demander un ambulancier">
+            Indiquez le trajet : les ambulanciers proches vous envoient leur prix.
+          </TitrePage>
 
-        <Avertissement />
-
-        {!estClient ? (
-          <div className="erreur">Cette page est réservée aux clients.</div>
-        ) : (
-          <>
-            <h2 className="titre-page">Demander un ambulancier</h2>
-
-            <div className="grille-demande">
-              <form onSubmit={envoyer} className="formulaire">
-                <label>Point à placer sur la carte</label>
-                <div className="choix-role">
-                  <button type="button" className={pointActif === 'depart' ? 'actif' : ''}
-                          onClick={() => setPointActif('depart')}>
-                    Départ {depart ? '✓' : ''}
-                  </button>
-                  <button type="button" className={pointActif === 'destination' ? 'actif' : ''}
-                          onClick={() => setPointActif('destination')}>
-                    Destination {destination ? '✓' : ''}
-                  </button>
-                </div>
-
-                <label htmlFor="adresseDepart">Adresse de départ</label>
-                <input id="adresseDepart" value={form.adresseDepart} onChange={changer('adresseDepart')}
-                       placeholder="Cliquez sur la carte ou saisissez l'adresse" required />
-
-                <label htmlFor="adresseDestination">Adresse de destination</label>
-                <input id="adresseDestination" value={form.adresseDestination} onChange={changer('adresseDestination')}
-                       placeholder="Hôpital, clinique, domicile…" required />
-
-                <label htmlFor="clinique">Ou choisissez une clinique AmbuGo</label>
-                <select id="clinique" value={cliniqueId ?? ''} onChange={choisirClinique}>
-                  <option value="">Autre destination</option>
-                  {cliniques.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nom} · {c.litsLibres} lit{c.litsLibres > 1 ? 's' : ''} libre{c.litsLibres > 1 ? 's' : ''}
-                    </option>
-                  ))}
-                </select>
-                {cliniqueChoisie && (
-                  <p className="note">
-                    {cliniqueChoisie.specialites.length > 0
-                      ? cliniqueChoisie.specialites.map((s) => `${s.nom} (${s.litsLibres} libre${s.litsLibres > 1 ? 's' : ''})`).join(' · ')
-                      : 'Aucune spécialité renseignée.'}
-                  </p>
-                )}
-
-                <label htmlFor="dateSouhaitee">Date et heure souhaitées</label>
-                <input id="dateSouhaitee" type="datetime-local" min={maintenant()}
-                       value={form.dateSouhaitee} onChange={changer('dateSouhaitee')} required />
-
-                <label>Type de transport</label>
-                <div className="choix-role">
-                  {Object.entries(TYPES).map(([valeur, libelle]) => (
-                    <button key={valeur} type="button"
-                            className={form.typeTransport === valeur ? 'actif' : ''}
-                            onClick={() => setForm((f) => ({ ...f, typeTransport: valeur }))}>
-                      {libelle}
-                    </button>
-                  ))}
-                </div>
-
-                {erreur && <div className="erreur">{erreur}</div>}
-                {info && <div className="info">{info}</div>}
-
-                <button type="submit" disabled={envoi}>
-                  {envoi ? 'Envoi…' : 'Envoyer la demande'}
+          <div className="app-grille">
+            <form onSubmit={envoyer} className="formulaire app-carte">
+              <label>Point à placer sur la carte</label>
+              <div className="choix-role">
+                <button type="button" className={pointActif === 'depart' ? 'actif' : ''}
+                        onClick={() => setPointActif('depart')}>
+                  Départ {depart ? '✓' : ''}
                 </button>
-              </form>
-
-              <div>
-                <p className="note">
-                  Cliquez sur la carte pour placer le <b>départ</b> (vert), puis la <b>destination</b> (rouge).
-                </p>
-                <CarteTrajet depart={depart} destination={destination} onClic={clicCarte} />
+                <button type="button" className={pointActif === 'destination' ? 'actif' : ''}
+                        onClick={() => setPointActif('destination')}>
+                  Destination {destination ? '✓' : ''}
+                </button>
               </div>
-            </div>
 
-            <MesDemandes rafraichir={rafraichir} />
-          </>
-        )}
-      </div>
-    </div>
+              <label htmlFor="adresseDepart">Adresse de départ</label>
+              <input id="adresseDepart" value={form.adresseDepart} onChange={changer('adresseDepart')}
+                     placeholder="Cliquez sur la carte ou saisissez l'adresse" required />
+
+              <label htmlFor="clinique">Clinique AmbuGo</label>
+              <select id="clinique" value={cliniqueId ?? ''} onChange={choisirClinique}>
+                <option value="">Autre destination</option>
+                {cliniques.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nom} · {c.litsLibres} lit{c.litsLibres > 1 ? 's' : ''} libre{c.litsLibres > 1 ? 's' : ''}
+                  </option>
+                ))}
+              </select>
+              {cliniqueChoisie && (
+                <p className="note">
+                  {cliniqueChoisie.specialites.length > 0
+                    ? cliniqueChoisie.specialites.map((s) => `${s.nom} (${s.litsLibres} libre${s.litsLibres > 1 ? 's' : ''})`).join(' · ')
+                    : 'Aucune spécialité renseignée.'}
+                </p>
+              )}
+
+              <label htmlFor="adresseDestination">Adresse de destination</label>
+              <input id="adresseDestination" value={form.adresseDestination} onChange={changer('adresseDestination')}
+                     placeholder="Hôpital, clinique, domicile…" required />
+
+              <label htmlFor="dateSouhaitee">Date et heure souhaitées</label>
+              <input id="dateSouhaitee" type="datetime-local" min={maintenant()}
+                     value={form.dateSouhaitee} onChange={changer('dateSouhaitee')} required />
+
+              <label>Type de transport</label>
+              <div className="choix-role">
+                {Object.entries(TYPES).map(([valeur, libelle]) => (
+                  <button key={valeur} type="button"
+                          className={form.typeTransport === valeur ? 'actif' : ''}
+                          onClick={() => setForm((f) => ({ ...f, typeTransport: valeur }))}>
+                    {libelle}
+                  </button>
+                ))}
+              </div>
+
+              {erreur && <div className="erreur">{erreur}</div>}
+
+              <button type="submit" disabled={envoi}>
+                {envoi ? 'Envoi…' : 'Envoyer la demande'}
+              </button>
+            </form>
+
+            <div className="app-carte app-carte-carte">
+              <p className="note">
+                Cliquez sur la carte pour placer le <b>départ</b> (bleu), puis la <b>destination</b> (rouge).
+              </p>
+              <CarteTrajet depart={depart} destination={destination} onClic={clicCarte} />
+            </div>
+          </div>
+        </>
+      )}
+    </AppLayout>
   )
 }

@@ -1,6 +1,6 @@
 {
   "realm": "ambugo",
-  "displayName": "AmbuGo",
+  "displayName": "AmbuGo", "loginTheme": "ambugo",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
