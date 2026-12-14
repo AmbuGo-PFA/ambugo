@@ -1,0 +1,109 @@
+# AmbuGo en ligne sur la VM Azure.
+#
+# Ce fichier s'ajoute à docker-compose.yml (PostgreSQL, Kafka, Keycloak) : il lance en plus
+# les 8 services Spring et le frontend. Sur la VM, la ligne COMPOSE_FILE du fichier .env
+# fait que « docker compose up -d » lit les trois fichiers d'un coup.
+# Sur vos PC, ce fichier n'est pas utilisé : rien ne change pour le développement.
+#
+# Les services Spring n'ouvrent aucun port vers l'extérieur : seul Caddy (frontend)
+# est visible, sur 80 et 443. « restart: unless-stopped » relance tout au démarrage de la VM.
+
+x-service-spring: &service-spring
+  restart: unless-stopped
+  environment:
+    SPRING_CONFIG_IMPORT: configserver:http://config-service:9999
+    EUREKA_URL: http://discovery-service:8761/eureka
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_PASSWORD: ${POSTGRES_PASSWORD:-ambugo}
+    KEYCLOAK_URL: http://keycloak:8080
+    KEYCLOAK_PUBLIC_URL: https://${DOMAIN}
+    KAFKA_SERVERS: ${KAFKA_INTERNE:-kafka:19092}
+    JAVA_TOOL_OPTIONS: -Xmx256m -Xss512k -XX:+UseSerialGC
+  depends_on:
+    config-service:
+      condition: service_healthy
+    discovery-service:
+      condition: service_healthy
+
+services:
+
+  config-service:
+    build: { context: ./backend, args: { SERVICE: config-service } }
+    image: ambugo/config-service
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx128m -XX:+UseSerialGC
+    volumes:
+      # les fichiers de configuration du dépôt : un git pull suffit pour les mettre à jour
+      - ./config-repo:/app/config-repo:ro
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9999' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  discovery-service:
+    build: { context: ./backend, args: { SERVICE: discovery-service } }
+    image: ambugo/discovery-service
+    restart: unless-stopped
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx192m -XX:+UseSerialGC
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8761' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  gateway-service:
+    <<: *service-spring
+    build: { context: ./backend, args: { SERVICE: gateway-service } }
+    image: ambugo/gateway-service
+
+  user-service:
+    <<: *service-spring
+    build: { context: ./backend, args: { SERVICE: user-service } }
+    image: ambugo/user-service
+
+  demande-service:
+    <<: *service-spring
+    build: { context: ./backend, args: { SERVICE: demande-service } }
+    image: ambugo/demande-service
+
+  ambulance-service:
+    <<: *service-spring
+    build: { context: ./backend, args: { SERVICE: ambulance-service } }
+    image: ambugo/ambulance-service
+
+  reservation-service:
+    <<: *service-spring
+    build: { context: ./backend, args: { SERVICE: reservation-service } }
+    image: ambugo/reservation-service
+
+  clinique-service:
+    <<: *service-spring
+    build: { context: ./backend, args: { SERVICE: clinique-service } }
+    image: ambugo/clinique-service
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_KEYCLOAK_URL: https://${DOMAIN}
+    image: ambugo/frontend
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # certificat HTTPS gardé entre deux redémarrages
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - gateway-service
+
+volumes:
+  caddy-data:
+  caddy-config:

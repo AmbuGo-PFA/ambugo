@@ -1,0 +1,3 @@
+# les scripts lancés sur la VM Linux doivent garder des fins de ligne Unix
+*.sh text eol=lf
+Caddyfile text eol=lf

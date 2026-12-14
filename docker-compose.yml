@@ -48,6 +48,8 @@ services:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: ambugo
       KC_DB_PASSWORD: ambugo
+      # derrière Caddy (version en ligne) : Keycloak lit l'adresse https d'origine
+      KC_PROXY_HEADERS: xforwarded
     ports:
       - "8080:8080"
     volumes:
