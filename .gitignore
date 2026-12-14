@@ -8,3 +8,5 @@ dist/
 *.local
 frontend/.vite/
 docker-compose.override.yml
+# copie de frontend/.env.local mise de côté par scripts/local.ps1
+.env.serveur
