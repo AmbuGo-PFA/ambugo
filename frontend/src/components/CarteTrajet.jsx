@@ -25,7 +25,7 @@ export default function CarteTrajet({ depart, destination, onClic }) {
 
       {depart && (
         <CircleMarker center={[depart.lat, depart.lng]} radius={9}
-                      pathOptions={{ color: '#0b6b30', fillColor: '#0e8a3e', fillOpacity: 0.9 }}>
+                      pathOptions={{ color: '#174AA8', fillColor: '#1F5FD6', fillOpacity: 0.9 }}>
           <Tooltip permanent direction="top" offset={[0, -8]}>Départ</Tooltip>
         </CircleMarker>
       )}

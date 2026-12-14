@@ -18,7 +18,7 @@ function formaterDate(iso) {
  * Accepter prend un lit libre dans le service choisi ; refuser accepte un motif facultatif.
  * Rechargé toutes les 15 secondes.
  */
-export default function Admissions() {
+export default function Admissions({ onChange }) {
   const [admissions, setAdmissions] = useState(null)
   const [specialites, setSpecialites] = useState([])
   const [choix, setChoix] = useState({}) // service choisi pour chaque admission
@@ -49,7 +49,7 @@ export default function Admissions() {
       const { data } = await api.put(`/cliniques/ma-clinique/admissions/${a.id}/${action}`, corps)
       setAdmissions((liste) => liste.map((x) => (x.id === a.id ? data : x)))
       // accepter a pris un lit : on recharge les lits libres
-      if (action === 'accepter') charger()
+      if (action === 'accepter') { charger(); onChange?.() } // un lit en moins : le résumé se met à jour
     } catch (err) {
       setErreur(messageErreur(err))
     } finally {
@@ -61,7 +61,7 @@ export default function Admissions() {
 
   return (
     <section className="validation">
-      <h2>Demandes d'admission {aTraiter.length > 0 && <span className="badge">{aTraiter.length} à traiter</span>}</h2>
+      <h2>Demandes reçues {aTraiter.length > 0 && <span className="app-compteur">{aTraiter.length} à traiter</span>}</h2>
       {erreur && <div className="erreur">{erreur}</div>}
       {admissions === null && !erreur && <p className="note">Chargement…</p>}
       {admissions?.length === 0 && (

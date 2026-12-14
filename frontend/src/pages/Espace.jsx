@@ -1,62 +1,69 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import api, { messageErreur } from '../api.js'
 import { rolesDuToken } from '../auth/oidcConfig.js'
-import ValidationComptes from '../components/ValidationComptes.jsx'
+import AppLayout, { TitrePage } from '../components/AppLayout.jsx'
+import Logo from '../components/Logo.jsx'
 import Supervision from '../components/Supervision.jsx'
+import ValidationComptes from '../components/ValidationComptes.jsx'
 
-const LIBELLES = {
-  CLIENT: 'Client',
-  AMBULANCIER: 'Ambulancier',
-  GESTIONNAIRE_CLINIQUE: 'Gestionnaire de clinique',
-  ADMIN: 'Administrateur',
-}
+const ONGLETS_ADMIN = [
+  { cle: 'supervision', libelle: 'Supervision' },
+  { cle: 'comptes', libelle: 'Comptes à valider' },
+]
 
-// Page temporaire : chaque rôle aura ensuite son propre tableau de bord
+/**
+ * Point d'arrivée après la connexion : chaque rôle va sur son espace (maquettes AMB-50).
+ * - client → « Demander un transport », ambulancier → /ambulancier, clinique → /clinique ;
+ * - administrateur → supervision et comptes à valider, ici.
+ */
 export default function Espace() {
   const auth = useAuth()
+  const roles = rolesDuToken(auth.user)
+  const estAdmin = roles.includes('ADMIN')
   const [profil, setProfil] = useState(null)
   const [erreur, setErreur] = useState('')
-  const roles = rolesDuToken(auth.user)
-  const estAmbulancier = roles.includes('AMBULANCIER')
-  const estGestionnaire = roles.includes('GESTIONNAIRE_CLINIQUE')
+  const [onglet, setOnglet] = useState('supervision')
 
   useEffect(() => {
-    if (estAmbulancier || estGestionnaire) return
+    if (!estAdmin) return
     api.get('/users/me')
       .then(({ data }) => setProfil(data))
       .catch((err) => setErreur(messageErreur(err)))
-  }, [estAmbulancier, estGestionnaire])
+  }, [estAdmin])
 
-  // L'ambulancier a son propre espace (écrans mobiles des maquettes)
-  if (estAmbulancier) return <Navigate to="/ambulancier" replace />
-  // Le gestionnaire de clinique a son tableau de bord (AMB-38)
-  if (estGestionnaire) return <Navigate to="/clinique" replace />
+  if (roles.includes('AMBULANCIER')) return <Navigate to="/ambulancier" replace />
+  if (roles.includes('GESTIONNAIRE_CLINIQUE')) return <Navigate to="/clinique" replace />
+  if (roles.includes('CLIENT')) return <Navigate to="/demander" replace />
+
+  if (!estAdmin) {
+    return (
+      <div className="app-attente">
+        <Logo taille={48} />
+        <div className="erreur">Votre compte n'a pas encore de rôle. Contactez l'administrateur.</div>
+        <button onClick={() => auth.signoutRedirect()}>Se déconnecter</button>
+      </div>
+    )
+  }
 
   return (
-    <div className="page-centre">
-      <div className={`carte ${profil?.role === 'ADMIN' ? 'tres-large' : 'large'}`}>
-        <div className="entete">
-          <h1 className="logo">AmbuGo</h1>
-          <button className="petit" onClick={() => auth.signoutRedirect()}>Se déconnecter</button>
-        </div>
-
-        {erreur && <div className="erreur">{erreur}</div>}
-        {!profil && !erreur && <p className="sous-titre">Chargement du profil…</p>}
-
-        {profil && (
-          <>
-            <p>Bonjour <b>{profil.prenom} {profil.nom}</b></p>
-            <p className="sous-titre">{LIBELLES[profil.role]} · {profil.email}</p>
-            {profil.role === 'CLIENT' && (
-              <Link className="bouton-secondaire" to="/demander">Demander un ambulancier</Link>
-            )}
-            {profil.role === 'ADMIN' && <Supervision />}
-            {profil.role === 'ADMIN' && <ValidationComptes />}
-          </>
-        )}
-      </div>
-    </div>
+    <AppLayout espace="Administrateur" onglets={ONGLETS_ADMIN} actif={onglet} onOnglet={setOnglet}
+               sousTitre={profil ? `${profil.prenom} ${profil.nom}` : undefined}>
+      {erreur && <div className="erreur">{erreur}</div>}
+      {onglet === 'supervision' ? (
+        <>
+          <TitrePage titre="Supervision">Activité de la plateforme, mise à jour toutes les 30 secondes.</TitrePage>
+          <Supervision />
+        </>
+      ) : (
+        <>
+          <TitrePage titre="Comptes à valider">
+            Les ambulanciers et les cliniques sont activés après vérification de leurs informations.
+          </TitrePage>
+          <ValidationComptes />
+        </>
+      )}
+    </AppLayout>
   )
 }
