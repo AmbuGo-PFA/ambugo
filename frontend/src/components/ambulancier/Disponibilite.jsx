@@ -19,6 +19,7 @@ export default function Disponibilite({ ambulance, onChange }) {
     try {
       const { data } = await api.put('/ambulances/moi/position', point)
       onChange(data)
+      setErreur('') // un ancien échec (service pas encore démarré, réseau) ne doit pas rester affiché
       setInfo('Position envoyée.')
     } catch (err) {
       setErreur(messageErreur(err))
