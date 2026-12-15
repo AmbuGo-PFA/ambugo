@@ -4,8 +4,8 @@ import api, { messageErreur } from '../api.js'
 const TRIS = { prix: 'Prix', note: 'Note', distance: 'Distance' }
 
 /** Temps restant avant l'expiration d'une offre (elles sont valables 3 minutes). */
-function tempsRestant(expiration, maintenant) {
-  const secondes = Math.max(0, Math.floor((new Date(expiration) - maintenant) / 1000))
+function tempsRestant(expireA, maintenant) {
+  const secondes = Math.max(0, Math.floor((expireA - maintenant) / 1000))
   const m = Math.floor(secondes / 60)
   const s = String(secondes % 60).padStart(2, '0')
   return secondes === 0 ? 'expirée' : `encore ${m}:${s}`
@@ -26,7 +26,14 @@ export default function OffresDemande({ demandeId, onReservee }) {
     let actif = true
     const charger = () =>
       api.get(`/offres/demande/${demandeId}`, { params: { tri } })
-        .then(({ data }) => { if (actif) { setOffres(data); setErreur('') } })
+        .then(({ data }) => {
+          if (!actif) return
+          // fin de validité calculée à partir du temps restant donné par le serveur :
+          // on ne compare jamais l'heure du serveur avec celle du PC (fuseaux différents)
+          const recu = Date.now()
+          setOffres(data.map((o) => ({ ...o, expireA: recu + o.secondesRestantes * 1000 })))
+          setErreur('')
+        })
         .catch((err) => { if (actif) setErreur(messageErreur(err)) })
     charger()
     const rechargement = setInterval(charger, 10000)
@@ -49,7 +56,7 @@ export default function OffresDemande({ demandeId, onReservee }) {
   }
 
   // on cache tout de suite une offre expirée, sans attendre le prochain rechargement
-  const visibles = offres?.filter((o) => new Date(o.dateExpiration) > maintenant)
+  const visibles = offres?.filter((o) => o.expireA > maintenant)
 
   return (
     <div className="offres">
@@ -78,7 +85,7 @@ export default function OffresDemande({ demandeId, onReservee }) {
             <div className="note">
               {o.distanceKm != null && `${o.distanceKm.toFixed(1)} km · `}
               {o.noteMoyenne != null ? `★ ${o.noteMoyenne} (${o.nombreAvis} avis)` : 'Pas encore noté'}
-              {' · '}{tempsRestant(o.dateExpiration, maintenant)}
+              {' · '}{tempsRestant(o.expireA, maintenant)}
             </div>
             {o.message && <div className="note">« {o.message} »</div>}
           </div>
