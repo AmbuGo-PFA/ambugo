@@ -19,7 +19,10 @@ x-service-spring: &service-spring
     KEYCLOAK_URL: http://keycloak:8080
     KEYCLOAK_PUBLIC_URL: https://${DOMAIN}
     KAFKA_SERVERS: ${KAFKA_INTERNE:-kafka:19092}
-    JAVA_TOOL_OPTIONS: -Xmx256m -Xss512k -XX:+UseSerialGC
+    # heure du Maroc : sinon Java est en UTC dans Docker et les dates (expiration des offres,
+    # date d'envoi...) ont une heure de décalage avec le navigateur
+    TZ: Africa/Casablanca
+    JAVA_TOOL_OPTIONS: -Xmx256m -Xss512k -XX:+UseSerialGC -Duser.timezone=Africa/Casablanca
   depends_on:
     config-service:
       condition: service_healthy
