@@ -1,0 +1,165 @@
+# =====================================================================
+#  Pipeline CI/CD d'AmbuGo (GitHub Actions)
+# =====================================================================
+#  Ce fichier est lu automatiquement par GitHub parce qu'il se trouve
+#  dans le dossier .github/workflows/ du dépôt.
+#
+#  Il vérifie que le projet fonctionne avant de fusionner du code :
+#    1. backend  : compile les 8 services Spring et lance les tests
+#    2. frontend : construit le site React
+#    3. images   : construit les images Docker de production
+#    4. deploiement : met le site en ligne sur la VM Azure (CD)
+#
+#  Résultat visible dans l'onglet « Actions » de GitHub et directement
+#  dans chaque Pull Request (coche verte = tout va bien, croix rouge = erreur).
+# =====================================================================
+
+# Nom affiché dans l'onglet Actions
+name: Pipeline CI/CD AmbuGo
+
+# ---------------------------------------------------------------------
+# Quand la pipeline se lance
+# ---------------------------------------------------------------------
+on:
+  # à chaque push sur develop ou main (par exemple après un merge)
+  push:
+    branches: [develop, main]
+  # à chaque Pull Request qui vise develop ou main
+  pull_request:
+    branches: [develop, main]
+  # lancement à la main avec le bouton « Run workflow » (onglet Actions)
+  workflow_dispatch:
+
+# Si on pousse deux fois de suite sur la même branche, l'ancienne
+# exécution est annulée : on ne garde que la plus récente.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: true
+
+# ---------------------------------------------------------------------
+# Les étapes (« jobs ») de la pipeline
+# backend et frontend tournent en même temps ; images attend les deux.
+# ---------------------------------------------------------------------
+jobs:
+
+  # ===================================================================
+  # 1. BACKEND : compilation + tests unitaires des 8 services Spring
+  # ===================================================================
+  backend:
+    name: Backend - build et tests
+    runs-on: ubuntu-latest          # machine Linux fournie gratuitement par GitHub
+    steps:
+      # Télécharge le code du dépôt sur la machine
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # Installe Java 17 (la version du projet) et garde en cache
+      # les dépendances Maven pour aller plus vite les fois suivantes
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # « verify » compile chaque service et lance tous ses tests (JUnit, Mockito).
+      # Si un seul test échoue, l'étape devient rouge et la PR aussi.
+      # -B : mode « batch », des logs plus lisibles dans GitHub
+      # -f : le pom parent qui regroupe les 8 services est dans backend/
+      - name: Compiler et tester les 8 services
+        run: mvn -B -f backend/pom.xml verify
+
+      # Garde les rapports de tests (même en cas d'échec) pour voir
+      # quel test a raté : téléchargeables en bas de la page de l'exécution
+      - name: Garder les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests
+          path: backend/*/target/surefire-reports/
+          if-no-files-found: ignore
+
+  # ===================================================================
+  # 2. FRONTEND : construction du site React
+  # ===================================================================
+  frontend:
+    name: Frontend - build
+    runs-on: ubuntu-latest
+    # toutes les commandes « run » de ce job se lancent dans frontend/
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # Installe Node.js 20 et garde en cache les paquets npm
+      - name: Installer Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # « npm ci » installe exactement les versions de package-lock.json
+      - name: Installer les dépendances
+        run: npm ci
+
+      # Construit le site (dossier dist/) : une erreur dans le code React
+      # fait échouer cette étape
+      - name: Construire le site
+        run: npm run build
+
+  # ===================================================================
+  # 3. IMAGES DOCKER : vérifie que la version de production se construit
+  # ===================================================================
+  images:
+    name: Images Docker
+    # attend que backend ET frontend soient verts
+    needs: [backend, frontend]
+    # seulement après un push (merge), pas à chaque Pull Request,
+    # parce que cette étape est la plus longue
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      # adresse du site en ligne, écrite dans le frontend au moment du build
+      DOMAIN: ambugo.francecentral.cloudapp.azure.com
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # Construit les 9 images (8 services Spring + frontend) avec le même
+      # fichier que sur la VM Azure. Les images ne sont pas envoyées ailleurs :
+      # le but est de vérifier que le déploiement fonctionnera.
+      - name: Construire les images (8 services + frontend)
+        run: docker compose -f docker-compose.prod.yml build
+
+  # ===================================================================
+  # 4. DÉPLOIEMENT (CD) : mise en ligne automatique sur la VM Azure
+  # ===================================================================
+  deploiement:
+    name: Déploiement sur Azure
+    # attend que les images Docker se soient bien construites
+    needs: [images]
+    # seulement après un merge sur develop : c'est la branche en ligne
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    # lien du site affiché dans l'onglet Actions et dans « Environments »
+    environment:
+      name: production
+      url: https://ambugo.francecentral.cloudapp.azure.com
+    steps:
+      # GitHub se connecte en SSH à la VM et lance le script de mise à jour,
+      # exactement comme on le ferait à la main.
+      # Les 3 valeurs viennent des secrets du dépôt (Settings > Secrets and
+      # variables > Actions) : elles ne sont jamais écrites dans le code.
+      - name: Mettre à jour l'application sur la VM
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.AZURE_HOST }}         # adresse IP de la VM
+          username: ${{ secrets.AZURE_USER }}     # utilisateur SSH (azureuser)
+          key: ${{ secrets.AZURE_SSH_KEY }}       # contenu de la clé .pem
+          command_timeout: 40m                    # la construction peut être longue
+          script: |
+            cd ~/ambugo
+            bash scripts/azure-appli.sh
