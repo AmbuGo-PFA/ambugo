@@ -24,6 +24,14 @@ public class Admission {
     @Column(name = "client_id", length = 64)
     private String clientId;
 
+    /** Nom du patient (le client qui a fait la demande). */
+    @Column(name = "nom_client", length = 120)
+    private String nomClient;
+
+    /** Nom de l'ambulancier choisi, reçu avec reservation.confirmee. */
+    @Column(name = "nom_ambulancier", length = 120)
+    private String nomAmbulancier;
+
     @Column(name = "adresse_depart")
     private String adresseDepart;
 
@@ -84,4 +92,9 @@ public class Admission {
     public LocalDateTime getDateReception() { return dateReception; }
     public LocalDateTime getDateReponse() { return dateReponse; }
     public void setDateReponse(LocalDateTime dateReponse) { this.dateReponse = dateReponse; }
+
+    public String getNomClient() { return nomClient; }
+    public void setNomClient(String nomClient) { this.nomClient = nomClient; }
+    public String getNomAmbulancier() { return nomAmbulancier; }
+    public void setNomAmbulancier(String nomAmbulancier) { this.nomAmbulancier = nomAmbulancier; }
 }

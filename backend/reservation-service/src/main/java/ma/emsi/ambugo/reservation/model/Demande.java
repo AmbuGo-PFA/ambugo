@@ -15,6 +15,15 @@ public class Demande {
     @Column(name = "client_id", nullable = false, length = 64)
     private String clientId;
 
+    @Column(name = "nom_client", length = 120)
+    private String nomClient;
+
+    @Column(name = "adresse_depart")
+    private String adresseDepart;
+
+    @Column(name = "adresse_destination")
+    private String adresseDestination;
+
     @Column(name = "type_transport", length = 20)
     private String typeTransport;
 
@@ -35,7 +44,19 @@ public class Demande {
         this.dateReception = LocalDateTime.now();
     }
 
+    /** Avec le nom du client et le trajet, affichés dans les missions et les offres. */
+    public Demande(Long id, String clientId, String nomClient, String adresseDepart, String adresseDestination,
+                   String typeTransport, LocalDateTime dateSouhaitee) {
+        this(id, clientId, typeTransport, dateSouhaitee);
+        this.nomClient = nomClient;
+        this.adresseDepart = adresseDepart;
+        this.adresseDestination = adresseDestination;
+    }
+
     public Long getId() { return id; }
+    public String getNomClient() { return nomClient; }
+    public String getAdresseDepart() { return adresseDepart; }
+    public String getAdresseDestination() { return adresseDestination; }
     public String getClientId() { return clientId; }
     public String getTypeTransport() { return typeTransport; }
     public LocalDateTime getDateSouhaitee() { return dateSouhaitee; }

@@ -73,7 +73,9 @@ public class OffreService {
     /** Les offres envoyées par l'ambulancier connecté, les plus récentes d'abord. */
     @Transactional(readOnly = true)
     public List<OffreDto> mesOffres(String ambulancierId) {
-        return offres.findByAmbulancierIdOrderByDateCreationDesc(ambulancierId).stream().map(OffreDto::de).toList();
+        return offres.findByAmbulancierIdOrderByDateCreationDesc(ambulancierId).stream()
+                .map(o -> OffreDto.de(o, demandes.findById(o.getDemandeId()).orElse(null)))
+                .toList();
     }
 
     /**

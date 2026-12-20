@@ -47,6 +47,13 @@ public class ReservationController {
         return service.missions(auth.getName());
     }
 
+    @GetMapping("/recentes")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(summary = "Les 20 dernières réservations (administrateur)")
+    public List<ReservationDto> recentes() {
+        return service.recentes();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Détail d'une réservation, avec ses étapes (son client ou son ambulancier)")
     public ReservationDto consulter(@PathVariable Long id, JwtAuthenticationToken auth) {

@@ -4,6 +4,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import ma.emsi.ambugo.user.dto.InscriptionRequest;
+import ma.emsi.ambugo.user.dto.ContactDto;
 import ma.emsi.ambugo.user.dto.UtilisateurDto;
 import ma.emsi.ambugo.user.service.UtilisateurService;
 import org.springframework.http.HttpStatus;
@@ -35,6 +36,12 @@ public class UtilisateurController {
     @Operation(summary = "Profil de l'utilisateur connecté")
     public UtilisateurDto moi(@AuthenticationPrincipal Jwt jwt) {
         return service.moi(jwt);
+    }
+
+    @GetMapping("/contacts")
+    @Operation(summary = "Nom et téléphone de plusieurs utilisateurs (ids Keycloak séparés par des virgules, 50 max)")
+    public List<ContactDto> contacts(@RequestParam List<String> ids) {
+        return service.contacts(ids);
     }
 
     @GetMapping("/admin/en-attente")

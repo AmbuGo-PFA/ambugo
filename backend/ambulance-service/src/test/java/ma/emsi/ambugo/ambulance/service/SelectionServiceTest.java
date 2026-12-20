@@ -52,7 +52,7 @@ class SelectionServiceTest {
     }
 
     private static DemandeCreeeEvent demande(long id, TypeTransport type) {
-        return new DemandeCreeeEvent(id, "kc-client-1",
+        return new DemandeCreeeEvent(id, "kc-client-1", "Fatima Zahra",
                 new DemandeCreeeEvent.Lieu("Place Mohammed V", LAT, LNG),
                 new DemandeCreeeEvent.Lieu("Clinique Al Amal", 33.58, -7.63),
                 null, LocalDateTime.now().plusHours(2), type);
@@ -126,7 +126,7 @@ class SelectionServiceTest {
     @Test
     @DisplayName("Demande sans coordonnées de départ : ignorée")
     void sansCoordonnees() {
-        DemandeCreeeEvent e = new DemandeCreeeEvent(13L, "kc-client-1",
+        DemandeCreeeEvent e = new DemandeCreeeEvent(13L, "kc-client-1", "Fatima Zahra",
                 new DemandeCreeeEvent.Lieu("Adresse sans carte", null, null),
                 new DemandeCreeeEvent.Lieu("Clinique", 33.58, -7.63),
                 null, LocalDateTime.now(), TypeTransport.ASSIS);

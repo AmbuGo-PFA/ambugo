@@ -92,9 +92,10 @@ public class ReservationService {
 
         // publié sur Kafka après le commit (voir PublicateurEvenements)
         evenements.publishEvent(new ReservationConfirmeeEvent(
-                r.getId(), r.getDemandeId(), r.getOffreId(), r.getAmbulancierId(), r.getPrix()));
+                r.getId(), r.getDemandeId(), r.getOffreId(), r.getAmbulancierId(), r.getPrix(),
+                offre.getNomAmbulancier(), demande.getNomClient()));
 
-        return ReservationDto.de(r, offre.getNomAmbulancier(), etapes, null);
+        return ReservationDto.de(r, demande, offre.getNomAmbulancier(), etapes, null);
     }
 
     /**
@@ -139,6 +140,12 @@ public class ReservationService {
         return reservations.findByAmbulancierIdOrderByDateCreationDesc(ambulancierId).stream().map(this::dto).toList();
     }
 
+    /** Administrateur : les 20 dernières réservations, la plus récente d'abord. */
+    @Transactional(readOnly = true)
+    public List<ReservationDto> recentes() {
+        return reservations.findTop20ByOrderByDateCreationDesc().stream().map(this::dto).toList();
+    }
+
     /** Une réservation, visible seulement par son client et son ambulancier. */
     @Transactional(readOnly = true)
     public ReservationDto consulter(Long id, String utilisateurId) {
@@ -153,6 +160,7 @@ public class ReservationService {
     private ReservationDto dto(Reservation r) {
         String nom = offres.findById(r.getOffreId()).map(Offre::getNomAmbulancier).orElse(null);
         Integer note = avis.findByReservationId(r.getId()).map(a -> a.getNote()).orElse(null);
-        return ReservationDto.de(r, nom, historique.findByReservationIdOrderByDateAsc(r.getId()), note);
+        Demande demande = demandes.findById(r.getDemandeId()).orElse(null);
+        return ReservationDto.de(r, demande, nom, historique.findByReservationIdOrderByDateAsc(r.getId()), note);
     }
 }

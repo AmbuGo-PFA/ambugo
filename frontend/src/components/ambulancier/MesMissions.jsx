@@ -1,64 +1,112 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useState } from 'react'
 import api, { messageErreur } from '../../api.js'
-import SuiviMission, { STATUTS_MISSION } from '../SuiviMission.jsx'
+import { TYPES } from '../MesDemandes.jsx'
+import { EtapesLigne, ListeRepliee, mad, quand } from '../ux.jsx'
 
-function formaterDate(iso) {
-  return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+/** Libellé du gros bouton pour passer à l'étape suivante (AMB-36). */
+const SUIVANTE = {
+  CONFIRMEE: ['EN_ROUTE', 'Je suis en route'],
+  EN_ROUTE: ['PRIS_EN_CHARGE', 'Patient pris en charge'],
+  PRIS_EN_CHARGE: ['ARRIVE', 'Arrivé à destination'],
+  ARRIVE: ['TERMINEE', 'Terminer la mission'],
 }
 
 /**
- * Missions de l'ambulancier : les offres que les clients ont choisies (GET /reservations/missions, AMB-31).
- * Rechargées toutes les 15 secondes. Le suivi a un bouton pour passer à l'étape suivante (AMB-36).
+ * La mission en cours, en grand et en haut de l'espace ambulancier :
+ * nom et téléphone du client, trajet, étapes, et UN bouton pour l'étape suivante.
  */
-export default function MesMissions() {
-  const [missions, setMissions] = useState(null)
+export function MissionEnCours({ mission, contact, onChange }) {
+  const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
-  const [ouverte, setOuverte] = useState(null) // mission dont on affiche le suivi
+  const suivante = SUIVANTE[mission.statut]
 
-  useEffect(() => {
-    let actif = true
-    const charger = () =>
-      api.get('/reservations/missions')
-        .then(({ data }) => { if (actif) { setMissions(data); setErreur('') } })
-        .catch((err) => { if (actif) setErreur(messageErreur(err)) })
-    charger()
-    const minuterie = setInterval(charger, 15000)
-    return () => { actif = false; clearInterval(minuterie) }
-  }, [])
+  async function avancer() {
+    setErreur('')
+    setEnvoi(true)
+    try {
+      const { data } = await api.put(`/reservations/${mission.id}/statut`, { statut: suivante[0] })
+      onChange(data)
+    } catch (err) {
+      setErreur(messageErreur(err))
+    } finally {
+      setEnvoi(false)
+    }
+  }
 
+  const nom = mission.nomClient || (contact ? `${contact.prenom} ${contact.nom}` : 'Client')
   return (
-    <section className="bloc">
-      <h2 className="bloc-titre">Mes missions</h2>
-      {erreur && <div className="message-erreur" role="alert" style={{ marginTop: 10 }}>{erreur}</div>}
-      {missions === null && !erreur && <div className="texte-discret" style={{ marginTop: 8 }}>Chargement…</div>}
-      {missions?.length === 0 && (
-        <div className="texte-discret" style={{ marginTop: 8 }}>
-          Aucune mission pour l'instant. Elle apparaît ici quand un client choisit votre prix.
+    <section className="ux-carte en-cours" aria-label="Mission en cours">
+      <div className="ux-entete">
+        <span className="ux-etiquette">MISSION EN COURS</span>
+        <span className="ux-discret">Réservée {quand(mission.dateCreation)} · {mad(mission.prix)}</span>
+      </div>
+      <div className="ux-colonnes">
+        <div>
+          <div className="ux-discret">Client</div>
+          <div className="ux-nom">{nom}</div>
+          {contact?.telephone && <a className="ux-tel" href={`tel:${contact.telephone}`}>{contact.telephone}</a>}
         </div>
-      )}
-      {missions?.map((m) => (
-        <Fragment key={m.id}>
-          <div className="ligne-offre">
-            <div>
-              <div><b>{Number(m.prix).toFixed(2)} MAD</b> · demande n° {m.demandeId}</div>
-              <div className="texte-discret">Réservée le {formaterDate(m.dateCreation)}</div>
-            </div>
-            <div className="ligne-boutons">
-              <span className={`badge-ecran ${m.statut === 'ANNULEE' ? 'badge-neutre' : 'badge-vert'}`}>
-                {STATUTS_MISSION[m.statut]}
-              </span>
-              <button type="button" className="lien-bouton" aria-expanded={ouverte === m.id}
-                      onClick={() => setOuverte(ouverte === m.id ? null : m.id)}>
-                {ouverte === m.id ? 'Masquer' : 'Suivi'}
-              </button>
-            </div>
+        <div className="ux-trajet">
+          <div className="depart">{mission.adresseDepart ?? `Demande n° ${mission.demandeId}`}</div>
+          {mission.adresseDestination && <div className="arrivee">{mission.adresseDestination}</div>}
+          <div className="ux-discret">
+            {TYPES[mission.typeTransport] ?? ''}{mission.dateSouhaitee ? ` · souhaitée ${quand(mission.dateSouhaitee)}` : ''}
           </div>
-          {ouverte === m.id && (
-            <SuiviMission reservationId={m.id} pourAmbulancier
-                          onChange={(data) => setMissions((liste) => liste.map((x) => (x.id === data.id ? data : x)))} />
-          )}
-        </Fragment>
-      ))}
+        </div>
+      </div>
+      <EtapesLigne reservation={mission} />
+      {erreur && <div className="message-erreur" role="alert" style={{ marginBottom: 10 }}>{erreur}</div>}
+      {suivante && (
+        <button type="button" className="ux-gros-bouton" disabled={envoi} onClick={avancer}>
+          {envoi ? 'Envoi…' : suivante[1]}
+        </button>
+      )}
     </section>
   )
+}
+
+/** Historique de l'ambulancier : missions terminées ou annulées, et offres passées (non retenues, expirées). */
+export function Historique({ missions, offres }) {
+  const [onglet, setOnglet] = useState('missions')
+  const finies = (missions ?? []).filter((m) => m.statut === 'TERMINEE' || m.statut === 'ANNULEE')
+  const passees = (offres ?? []).filter((o) => o.statut !== 'PROPOSEE' && o.statut !== 'ACCEPTEE')
+  const LIBELLES = { REFUSEE: 'Non retenue', EXPIREE: 'Expirée' }
+
+  return (
+    <section className="ux-carte">
+      <h2>Historique</h2>
+      <div className="ux-onglets" role="group" aria-label="Historique">
+        <button type="button" className={onglet === 'missions' ? 'actif' : ''} aria-pressed={onglet === 'missions'}
+                onClick={() => setOnglet('missions')}>Missions finies</button>
+        <button type="button" className={onglet === 'offres' ? 'actif' : ''} aria-pressed={onglet === 'offres'}
+                onClick={() => setOnglet('offres')}>Offres passées</button>
+      </div>
+      {onglet === 'missions' ? (
+        <ListeHistorique elements={finies} vide="Aucune mission terminée pour l'instant." rendu={(m) => (
+          <div key={m.id} className="ux-ligne-liste">
+            <div className="haut"><b>{m.nomClient ?? `Demande n° ${m.demandeId}`}</b><span>{mad(m.prix)}</span></div>
+            <div className="ux-discret">
+              {quand(m.dateCreation)}{m.adresseDepart ? ` · ${m.adresseDepart} → ${m.adresseDestination}` : ''}
+              {m.statut === 'ANNULEE' ? ' · annulée' : m.noteDonnee != null ? ` · ★ ${m.noteDonnee}` : ''}
+            </div>
+          </div>
+        )} />
+      ) : (
+        <ListeHistorique elements={passees} vide="Aucune offre passée." rendu={(o) => (
+          <div key={o.id} className="ux-ligne-liste">
+            <div className="haut"><b>{mad(o.prix)}</b><span className="ux-badge gris">{LIBELLES[o.statut] ?? o.statut}</span></div>
+            <div className="ux-discret">
+              {quand(o.dateCreation)}{o.nomClient ? ` · ${o.nomClient}` : ''}
+              {o.adresseDepart ? ` · ${o.adresseDepart} → ${o.adresseDestination}` : ` · demande n° ${o.demandeId}`}
+            </div>
+          </div>
+        )} />
+      )}
+    </section>
+  )
+}
+
+function ListeHistorique(props) {
+  // composant séparé pour que « Voir tout » se replie quand on change d'onglet
+  return <ListeRepliee {...props} />
 }

@@ -16,6 +16,10 @@ public class DemandeTransport {
     @Column(name = "client_id", nullable = false, length = 64)
     private String clientId;
 
+    /** Nom du client (prénom + nom du token), affiché à l'ambulancier et à la clinique. */
+    @Column(name = "nom_client", length = 120)
+    private String nomClient;
+
     @Column(name = "adresse_depart", nullable = false)
     private String adresseDepart;
 
@@ -61,6 +65,8 @@ public class DemandeTransport {
     public void setId(Long id) { this.id = id; }
     public String getClientId() { return clientId; }
     public void setClientId(String clientId) { this.clientId = clientId; }
+    public String getNomClient() { return nomClient; }
+    public void setNomClient(String nomClient) { this.nomClient = nomClient; }
     public String getAdresseDepart() { return adresseDepart; }
     public void setAdresseDepart(String adresseDepart) { this.adresseDepart = adresseDepart; }
     public Double getLatDepart() { return latDepart; }

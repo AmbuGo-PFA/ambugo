@@ -69,6 +69,7 @@ public class AdmissionService {
         a.setDemandeId(e.demandeId());
         a.setClinique(clinique);
         a.setClientId(e.clientId());
+        a.setNomClient(e.nomClient());
         a.setAdresseDepart(e.depart() != null ? e.depart().adresse() : null);
         a.setTypeTransport(e.typeTransport());
         a.setDateSouhaitee(e.dateSouhaitee());
@@ -86,6 +87,7 @@ public class AdmissionService {
             Admission a = new Admission();
             a.setDemandeId(e.demandeId());
             a.setReservationId(e.reservationId());
+            a.setNomAmbulancier(e.nomAmbulancier());
             a.setStatut(EN_ATTENTE_DEMANDE);
             repo.save(a);
             return;
@@ -93,6 +95,7 @@ public class AdmissionService {
         Admission a = existante.get();
         if (a.getStatut() == EN_ATTENTE_RESERVATION) {
             a.setReservationId(e.reservationId());
+            a.setNomAmbulancier(e.nomAmbulancier());
             a.setStatut(EN_ATTENTE);
             log.info("Admission {} reçue par la clinique {}", a.getId(), a.getClinique().getId());
         }

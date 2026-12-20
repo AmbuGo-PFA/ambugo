@@ -11,7 +11,10 @@ public interface DemandeProposeeRepository extends JpaRepository<DemandeProposee
     /** Vrai si cette demande a déjà été traitée (message Kafka reçu deux fois). */
     boolean existsByDemandeId(Long demandeId);
 
-    /** Les demandes proposées à un ambulancier, à partir d'une date, les plus proches dans le temps d'abord. */
-    List<DemandeProposee> findByAmbulancierIdAndDateSouhaiteeAfterOrderByDateSouhaiteeAsc(
+    /** Les demandes proposées à un ambulancier, à partir d'une date, la dernière reçue d'abord. */
+    List<DemandeProposee> findByAmbulancierIdAndDateSouhaiteeAfterOrderByDateCreationDesc(
             String ambulancierId, LocalDateTime depuis);
+
+    /** Supprime les propositions d'une demande (elle a été réservée). Renvoie le nombre de lignes. */
+    long deleteByDemandeId(Long demandeId);
 }

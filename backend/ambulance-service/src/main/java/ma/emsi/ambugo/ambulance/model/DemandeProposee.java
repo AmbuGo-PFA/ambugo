@@ -22,6 +22,9 @@ public class DemandeProposee {
     @Column(name = "ambulancier_id", nullable = false, length = 64)
     private String ambulancierId;
 
+    @Column(name = "nom_client", length = 120)
+    private String nomClient;
+
     @Column(name = "distance_km", nullable = false)
     private double distanceKm;
 
@@ -57,6 +60,8 @@ public class DemandeProposee {
     public void setDemandeId(Long demandeId) { this.demandeId = demandeId; }
     public String getAmbulancierId() { return ambulancierId; }
     public void setAmbulancierId(String ambulancierId) { this.ambulancierId = ambulancierId; }
+    public String getNomClient() { return nomClient; }
+    public void setNomClient(String nomClient) { this.nomClient = nomClient; }
     public double getDistanceKm() { return distanceKm; }
     public void setDistanceKm(double distanceKm) { this.distanceKm = distanceKm; }
     public String getAdresseDepart() { return adresseDepart; }

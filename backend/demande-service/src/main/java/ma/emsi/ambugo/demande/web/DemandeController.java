@@ -31,7 +31,15 @@ public class DemandeController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Créer une demande de transport (client)")
     public DemandeDto creer(@Valid @RequestBody CreationDemandeRequest req, JwtAuthenticationToken auth) {
-        return service.creer(req, auth.getName());
+        return service.creer(req, auth.getName(), nomComplet(auth));
+    }
+
+    /** "Prénom Nom" depuis le token Keycloak (null s'il manque). */
+    static String nomComplet(JwtAuthenticationToken auth) {
+        String prenom = auth.getToken().getClaimAsString("given_name");
+        String nom = auth.getToken().getClaimAsString("family_name");
+        String complet = ((prenom == null ? "" : prenom) + " " + (nom == null ? "" : nom)).trim();
+        return complet.isEmpty() ? null : complet;
     }
 
     @GetMapping("/mes-demandes")

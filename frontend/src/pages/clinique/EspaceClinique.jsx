@@ -48,6 +48,7 @@ export default function EspaceClinique() {
   const [clinique, setClinique] = useState(undefined)
   const [onglet, setOnglet] = useState('admissions')
   const [erreur, setErreur] = useState('')
+  const [aTraiter, setATraiter] = useState(0) // compteur sur l'onglet « Demandes d'admission »
 
   const charger = useCallback(() => {
     api.get('/cliniques/ma-clinique')
@@ -73,7 +74,7 @@ export default function EspaceClinique() {
 
   return (
     <AppLayout espace="Clinique" sousTitre={clinique?.nom}
-               onglets={aUneFiche ? ONGLETS : []} actif={onglet} onOnglet={setOnglet}>
+               onglets={aUneFiche ? ONGLETS.map((o) => (o.cle === 'admissions' ? { ...o, compteur: aTraiter } : o)) : []} actif={onglet} onOnglet={setOnglet}>
       {!estGestionnaire ? (
         <div className="erreur">Cette page est réservée aux gestionnaires de clinique.</div>
       ) : erreur ? (
@@ -92,9 +93,9 @@ export default function EspaceClinique() {
           <TitrePage titre="Demandes d'admission">
             Elles arrivent quand un client réserve un ambulancier pour venir chez vous.
           </TitrePage>
-          <div className="app-grille-cote">
-            <Admissions onChange={charger} />
-            <ResumeLits clinique={clinique} />
+          <div className="ux-page">
+            <Admissions onChange={charger} onCompte={setATraiter} />
+            <div className="ux-cote"><ResumeLits clinique={clinique} /></div>
           </div>
         </>
       ) : onglet === 'lits' ? (
