@@ -376,7 +376,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9DBBF2; outline-offs
 .entree-boucle { pointer-events: none; transition: opacity 0.2s ease 0.1s; }
 .go .entree-boucle { opacity: 0; }
 .entree button.entree-cible { position: absolute; left: 45%; top: 22%; right: 10%; bottom: 14%; margin: 0; padding: 0; border: none; border-radius: 0; background: none; cursor: pointer; }
-.entree-voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(6, 14, 32, 0.82) 0%, rgba(6, 14, 32, 0.55) 38%, rgba(6, 14, 32, 0) 62%); transition: opacity 1.6s ease 1.8s; }
+.entree-voile { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(6, 14, 32, 0.85) 0%, rgba(6, 14, 32, 0.6) 40%, rgba(6, 14, 32, 0) 66%); transition: opacity 1.6s ease 1.8s; }
 .go .entree-voile { opacity: 0; }
 
 /* le texte apparaît élément par élément, puis s'efface de 1 s à 3,8 s après le clic */
@@ -397,7 +397,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9DBBF2; outline-offs
 .entree-bloc { position: absolute; left: 56px; top: 170px; max-width: 540px; display: flex; flex-direction: column; gap: 20px; }
 .entree-badge { align-self: flex-start; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; background: var(--accent); padding: 6px 12px; border-radius: 99px; }
 .entree-bloc h1 { margin: 0; font-size: 54px; line-height: 1.06; font-weight: 800; letter-spacing: -0.02em; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35); }
-.entree-bloc p { margin: 0; font-size: 18px; line-height: 1.55; color: #DCE6F7; }
+.entree-bloc p { margin: 0; max-width: min(470px, 44vw); font-size: 18px; line-height: 1.55; color: #DCE6F7; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55); }
 .entree-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; color: #DCE6F7; }
 .entree button.entree-bouton {
   margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 3px; padding: 18px 36px; min-height: 56px; border-radius: 12px; background: var(--accent);
@@ -417,6 +417,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9DBBF2; outline-offs
   .entree-haut nav a:not(.entree-compte) { display: none; }
   .entree-bloc { left: 20px; right: 20px; top: 110px; }
   .entree-bloc h1 { font-size: 34px; }
+  .entree-bloc p { max-width: none; }
   .entree-urgence { left: 20px; right: 20px; bottom: 20px; }
   .entree-pied { display: none; }
   .entree button.entree-cible { left: 0; right: 0; }

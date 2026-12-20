@@ -40,7 +40,6 @@ export default function AppLayout({ espace, sousTitre, onglets = [], actif, onOn
       <main className="app-main">{children}</main>
       <footer className="app-pied">
         <span><b>Urgence vitale ?</b> AmbuGo ne la traite pas : appelez le <b>141</b> (SAMU) ou le <b>15</b> (Protection civile).</span>
-        <span>AmbuGo · Projet de fin d'année EMSI</span>
       </footer>
     </div>
   )
