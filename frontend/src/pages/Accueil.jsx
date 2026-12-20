@@ -108,7 +108,6 @@ export default function Accueil() {
           ou le <strong>15</strong> (Protection civile).
         </span>
       </div>
-      <span className="entree-txt d6 entree-pied">Projet de fin d'année · EMSI</span>
 
       {/* fin de l'animation : on « traverse » l'ambulance vers la connexion */}
       {phase === 'ouverture' && (

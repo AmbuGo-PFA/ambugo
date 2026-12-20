@@ -1,4 +1,5 @@
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMapEvents } from 'react-leaflet'
+import SansLogoLeaflet from './SansLogoLeaflet.jsx'
 import 'leaflet/dist/leaflet.css'
 
 const CASABLANCA = [33.5731, -7.5898]
@@ -21,6 +22,7 @@ export default function CarteTrajet({ depart, destination, onClic }) {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      <SansLogoLeaflet />
       <ClicCarte onClic={onClic} />
 
       {depart && (
