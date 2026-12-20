@@ -46,7 +46,10 @@ public class EcouteurDemandes {
         if (demandes.existsById(e.demandeId())) {
             return; // message reçu deux fois
         }
-        demandes.save(new Demande(e.demandeId(), e.clientId(), e.typeTransport(), e.dateSouhaitee()));
+        demandes.save(new Demande(e.demandeId(), e.clientId(), e.nomClient(),
+                e.depart() != null ? e.depart().adresse() : null,
+                e.destination() != null ? e.destination().adresse() : null,
+                e.typeTransport(), e.dateSouhaitee()));
         log.info("Demande {} enregistrée (client {})", e.demandeId(), e.clientId());
     }
 }

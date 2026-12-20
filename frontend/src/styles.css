@@ -516,3 +516,66 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9DBBF2; outline-offs
 .ecran-large .bloc { border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
 .ecran-large .bloc-titre { font-size: 18px; }
 @media (max-width: 900px) { .ecran.ecran-large { grid-template-columns: 1fr; } }
+
+/* ───── Réorganisation des espaces (nom du client, en cours en haut, historique replié) ───── */
+.ux-page { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.ux-principal { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.ux-cote { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+.ux-carte { background: #FFFFFF; border: 1px solid var(--bordure); border-radius: 14px; padding: 20px 22px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05); }
+.ux-carte h2 { margin: 0; font-size: 18px; font-weight: 700; color: #101828; }
+.ux-carte.en-cours { border: 2px solid var(--primaire); padding: 22px 24px; }
+.ux-entete { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ux-entete .ux-droite { margin-left: auto; font-size: 13px; color: var(--texte-discret); }
+.ux-etiquette { background: var(--primaire); color: #FFFFFF; font-size: 12px; font-weight: 700; letter-spacing: .04em; padding: 5px 10px; border-radius: 6px; }
+.ux-nouvelle { background: var(--accent); color: #FFFFFF; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+.ux-badge { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.ux-badge.bleu { background: var(--primaire-clair); color: var(--primaire-fonce); }
+.ux-badge.vert { background: var(--succes-fond); color: var(--succes-texte); }
+.ux-badge.gris { background: var(--fond-neutre); color: var(--texte-secondaire); }
+.ux-badge.rouge { background: var(--urgence-fond); color: var(--urgence-texte); }
+.ux-badge.jaune { background: var(--attention-fond); color: var(--attention-texte); }
+.ux-discret { font-size: 13px; color: var(--texte-discret); }
+.ux-colonnes { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 14px; }
+.ux-colonnes > div { flex: 1 1 240px; min-width: 0; }
+.ux-nom { font-size: 19px; font-weight: 700; margin-top: 2px; }
+.ux-tel { display: inline-block; margin-top: 6px; font-weight: 600; color: var(--primaire); }
+.ux-trajet { font-size: 15px; line-height: 1.6; }
+.ux-trajet .depart::before, .ux-trajet .arrivee::before { content: '●'; margin-right: 6px; }
+.ux-trajet .depart::before { color: var(--succes); }
+.ux-trajet .arrivee::before { color: var(--accent); }
+.ux-etapes { list-style: none; padding: 0; margin: 18px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.ux-etapes li { flex: 1 1 110px; padding: 9px 10px; border-radius: 8px; font-size: 13px; background: var(--fond-neutre); color: var(--texte-discret); }
+.ux-etapes li.faite { background: var(--succes-fond); color: var(--succes-texte); font-weight: 600; }
+.ux-etapes li.actuelle { background: var(--primaire-clair); color: var(--primaire-fonce); font-weight: 700; outline: 2px solid var(--primaire); }
+.ux-gros-bouton { width: 100%; background: var(--primaire); color: #FFFFFF; border: 0; border-radius: 10px; padding: 14px; font-size: 16px; font-weight: 700; margin: 0; }
+.ux-gros-bouton:hover { background: var(--primaire-fonce); }
+.ux-gros-bouton:disabled { opacity: .6; }
+.ux-demande { margin-top: 12px; border: 1px solid var(--bordure); border-radius: 10px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.ux-demande.nouvelle { border-color: #F3C4BF; background: #FFFAF9; }
+.ux-demande > .ux-infos { flex: 1 1 300px; min-width: 0; }
+.ux-demande .ux-ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--texte-discret); }
+.ux-demande .ux-titre { margin-top: 6px; font-size: 15px; }
+.ux-prix-form { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.ux-prix-form .champ { flex: 1 1 160px; margin: 0; }
+.ux-ligne-liste { padding: 10px 0; border-top: 1px solid var(--bordure); font-size: 14px; }
+.ux-ligne-liste:first-of-type { margin-top: 10px; }
+.ux-ligne-liste .haut { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.ux-onglets { display: flex; gap: 6px; background: var(--fond-neutre); padding: 4px; border-radius: 8px; margin: 12px 0 4px; }
+.ux-onglets button { flex: 1; margin: 0; border: 0; background: transparent; color: var(--texte-secondaire); border-radius: 6px; padding: 8px; font-size: 13px; }
+.ux-onglets button.actif { background: #FFFFFF; color: var(--texte); font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+.ux-lien { background: none; border: 0; padding: 0; margin: 8px 0 0; color: var(--primaire); font-weight: 600; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.ux-encadre { margin-top: 16px; background: var(--fond); border-radius: 12px; padding: 16px 18px; }
+.ux-message { margin-top: 14px; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.ux-message.vert { background: var(--succes-fond); color: var(--succes-texte); }
+.ux-message.rouge { background: var(--urgence-fond); color: var(--urgence-texte); }
+.ux-message.gris { background: var(--fond-neutre); color: var(--texte-secondaire); }
+.ux-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; align-items: center; }
+.ux-actions select, .ux-actions input { flex: 1 1 220px; margin: 0; }
+.ux-actions button { margin: 0; }
+.ux-tableau { overflow-x: auto; margin-top: 12px; }
+.ux-tableau table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+.ux-tableau th { text-align: left; font-size: 13px; font-weight: 600; color: var(--texte-discret); padding: 10px 8px; border-bottom: 1px solid var(--bordure); }
+.ux-tableau td { padding: 11px 8px; border-bottom: 1px solid var(--fond-neutre); }
+.ux-tableau .droite { text-align: right; }
+.ecran.ecran-large.ux-ecran { display: block; }
+button.secondaire { background: #FFFFFF; color: var(--texte); border: 1px solid var(--bordure-champ); }

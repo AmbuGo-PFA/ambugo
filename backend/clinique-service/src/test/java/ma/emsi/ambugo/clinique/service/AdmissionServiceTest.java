@@ -59,7 +59,7 @@ class AdmissionServiceTest {
     }
 
     private static DemandeCreeeEvent demande(Long cliniqueId) {
-        return new DemandeCreeeEvent(10L, CLIENT, new DemandeCreeeEvent.Lieu("Rue 1, Casablanca", 33.5, -7.6),
+        return new DemandeCreeeEvent(10L, CLIENT, "Fatima Zahra", new DemandeCreeeEvent.Lieu("Rue 1, Casablanca", 33.5, -7.6),
                 cliniqueId, LocalDateTime.of(2026, 12, 14, 10, 0), "ALLONGE");
     }
 
@@ -113,7 +113,7 @@ class AdmissionServiceTest {
         Admission a = admission(StatutAdmission.EN_ATTENTE_RESERVATION);
         when(repo.findByDemandeId(10L)).thenReturn(Optional.of(a));
 
-        service.reservationRecue(new ReservationConfirmeeEvent(7L, 10L));
+        service.reservationRecue(new ReservationConfirmeeEvent(7L, 10L, "Youssef B."));
 
         assertThat(a.getStatut()).isEqualTo(StatutAdmission.EN_ATTENTE);
         assertThat(a.getReservationId()).isEqualTo(7L);

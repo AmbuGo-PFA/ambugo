@@ -68,6 +68,7 @@ public class SelectionService {
             DemandeProposee p = new DemandeProposee();
             p.setDemandeId(e.demandeId());
             p.setAmbulancierId(a.getAmbulancierId());
+            p.setNomClient(e.nomClient());
             p.setDistanceKm(distanceKm(lat, lng, a.getLat(), a.getLng()));
             p.setAdresseDepart(e.depart().adresse());
             p.setAdresseDestination(e.destination() != null ? e.destination().adresse() : "");
@@ -81,12 +82,25 @@ public class SelectionService {
         return plusProches.size();
     }
 
-    /** Les demandes proposées à l'ambulancier connecté (on garde celles d'il y a moins d'une heure). */
+    /**
+     * Les demandes proposées à l'ambulancier connecté (on garde celles d'il y a moins d'une heure),
+     * la dernière reçue en premier.
+     */
     @Transactional(readOnly = true)
     public List<DemandeProcheDto> demandesProches(String ambulancierId) {
-        return proposees.findByAmbulancierIdAndDateSouhaiteeAfterOrderByDateSouhaiteeAsc(
+        return proposees.findByAmbulancierIdAndDateSouhaiteeAfterOrderByDateCreationDesc(
                         ambulancierId, LocalDateTime.now().minusHours(1))
                 .stream().map(DemandeProcheDto::de).toList();
+    }
+
+    /** reservation.confirmee : la demande est prise, on la retire des « Demandes proches » de tous. */
+    @Transactional
+    public long demandeReservee(Long demandeId) {
+        long retirees = proposees.deleteByDemandeId(demandeId);
+        if (retirees > 0) {
+            log.info("Demande {} réservée : retirée chez {} ambulancier(s)", demandeId, retirees);
+        }
+        return retirees;
     }
 
     /** Distance à vol d'oiseau entre deux points, en kilomètres (formule de Haversine). */

@@ -5,6 +5,7 @@ import { rolesDuToken } from '../auth/oidcConfig.js'
 import AppLayout, { TitrePage } from '../components/AppLayout.jsx'
 import CarteTrajet from '../components/CarteTrajet.jsx'
 import MesDemandes, { TYPES } from '../components/MesDemandes.jsx'
+import { useChargement } from '../components/ux.jsx'
 
 const ONGLETS_CLIENT = [
   { cle: 'demander', libelle: 'Demander un transport' },
@@ -47,6 +48,9 @@ export default function DemanderAmbulancier() {
   const [cliniques, setCliniques] = useState([])
   const [cliniqueId, setCliniqueId] = useState(null) // destination = une clinique AmbuGo (facultatif)
   const [onglet, setOnglet] = useState('demander')
+  // une seule demande à la fois : tant qu'un transport est en cours, on ne peut pas en refaire une
+  const [mesDemandes] = useChargement(`/demandes/mes-demandes?r=${rafraichir}`, 30000)
+  const transportEnCours = (mesDemandes ?? []).some((d) => ['EN_ATTENTE_OFFRES', 'CONFIRMEE', 'EN_COURS'].includes(d.statut))
 
   useEffect(() => {
     api.get('/cliniques').then(({ data }) => setCliniques(data)).catch(() => setCliniques([]))
@@ -125,7 +129,7 @@ export default function DemanderAmbulancier() {
         <div className="erreur">Cette page est réservée aux clients.</div>
       ) : onglet === 'demandes' ? (
         <>
-          <TitrePage titre="Mes demandes">Les offres des ambulanciers, la réservation et le suivi de chaque transport.</TitrePage>
+          <TitrePage titre="Mes demandes">Votre transport en cours en haut, les anciens dans l'historique.</TitrePage>
           {info && <div className="info">{info}</div>}
           <MesDemandes rafraichir={rafraichir} />
         </>
@@ -191,7 +195,16 @@ export default function DemanderAmbulancier() {
 
               {erreur && <div className="erreur">{erreur}</div>}
 
-              <button type="submit" disabled={envoi}>
+              {transportEnCours && (
+                <div className="info">
+                  Vous avez déjà un transport en cours.{' '}
+                  <button type="button" className="ux-lien" style={{ margin: 0 }} onClick={() => setOnglet('demandes')}>
+                    Voir Mes demandes
+                  </button>
+                </div>
+              )}
+
+              <button type="submit" disabled={envoi || transportEnCours}>
                 {envoi ? 'Envoi…' : 'Envoyer la demande'}
               </button>
             </form>

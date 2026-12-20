@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 public record DemandeCreeeEvent(
         Long demandeId,
         String clientId,
+        String nomClient,
         Lieu depart,
         Lieu destination,
         Long cliniqueId,

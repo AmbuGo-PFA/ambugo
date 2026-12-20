@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 public record DemandeCreeeEvent(
         Long demandeId,
         String clientId,
+        String nomClient,
         Lieu depart,
         Lieu destination,
         Long cliniqueId,
@@ -27,6 +28,7 @@ public record DemandeCreeeEvent(
         return new DemandeCreeeEvent(
                 d.getId(),
                 d.getClientId(),
+                d.getNomClient(),
                 new Lieu(d.getAdresseDepart(), d.getLatDepart(), d.getLngDepart()),
                 new Lieu(d.getAdresseDestination(), d.getLatDestination(), d.getLngDestination()),
                 d.getCliniqueId(),

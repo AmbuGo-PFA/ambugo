@@ -12,7 +12,9 @@ public record ReservationConfirmeeEvent(
         Long demandeId,
         Long offreId,
         String ambulancierId,
-        BigDecimal prix
+        BigDecimal prix,
+        String nomAmbulancier,
+        String nomClient
 ) {
     public static final String TOPIC = "reservation.confirmee";
 }

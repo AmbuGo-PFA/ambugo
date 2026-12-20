@@ -35,8 +35,15 @@ public class DemandeService {
      */
     @Transactional
     public DemandeDto creer(CreationDemandeRequest req, String clientId) {
+        return creer(req, clientId, null);
+    }
+
+    /** nomClient : prénom et nom lus dans le token, recopiés dans demande.creee. */
+    @Transactional
+    public DemandeDto creer(CreationDemandeRequest req, String clientId, String nomClient) {
         DemandeTransport d = new DemandeTransport();
         d.setClientId(clientId);
+        d.setNomClient(nomClient);
         d.setAdresseDepart(req.adresseDepart().trim());
         d.setLatDepart(req.latDepart());
         d.setLngDepart(req.lngDepart());

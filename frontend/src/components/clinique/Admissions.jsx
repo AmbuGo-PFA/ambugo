@@ -1,28 +1,21 @@
 import { useEffect, useState } from 'react'
 import api, { messageErreur } from '../../api.js'
 import { TYPES } from '../MesDemandes.jsx'
-
-const STATUTS = {
-  EN_ATTENTE: ['À traiter', 'statut-EN_ATTENTE_OFFRES'],
-  ACCEPTEE: ['Acceptée', 'statut-TERMINEE'],
-  REFUSEE: ['Refusée', 'statut-ANNULEE'],
-}
-
-function formaterDate(iso) {
-  return iso ? new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }) : ''
-}
+import { ListeRepliee, quand } from '../ux.jsx'
 
 /**
  * AMB-37 : demandes d'admission de la clinique.
- * Une demande arrive quand le client a réservé un ambulancier pour venir ici.
- * Accepter prend un lit libre dans le service choisi ; refuser accepte un motif facultatif.
- * Rechargé toutes les 15 secondes.
+ * « À traiter » en haut (la plus récente d'abord), « Traitées » en dessous, repliées.
+ * Chaque demande montre le patient, l'ambulancier et le trajet.
+ * Accepter prend un lit libre dans le service choisi ; « Refuser… » ouvre le motif (facultatif).
+ * Rechargé toutes les 15 secondes. onCompte(n) reçoit le nombre de demandes à traiter (onglet).
  */
-export default function Admissions({ onChange }) {
+export default function Admissions({ onChange, onCompte }) {
   const [admissions, setAdmissions] = useState(null)
   const [specialites, setSpecialites] = useState([])
   const [choix, setChoix] = useState({}) // service choisi pour chaque admission
-  const [motifs, setMotifs] = useState({}) // motif de refus pour chaque admission
+  const [refus, setRefus] = useState(null) // admission dont le motif de refus est ouvert
+  const [motif, setMotif] = useState('')
   const [envoi, setEnvoi] = useState(null)
   const [erreur, setErreur] = useState('')
 
@@ -41,14 +34,20 @@ export default function Admissions({ onChange }) {
     return () => clearInterval(minuterie)
   }, [])
 
+  const aTraiter = admissions?.filter((a) => a.statut === 'EN_ATTENTE') ?? []
+  const traitees = admissions?.filter((a) => a.statut === 'ACCEPTEE' || a.statut === 'REFUSEE') ?? []
+
+  useEffect(() => { onCompte?.(aTraiter.length) }, [aTraiter.length, onCompte])
+
   async function repondre(a, action) {
     setErreur('')
     setEnvoi(a.id)
     try {
-      const corps = action === 'accepter' ? { specialiteId: Number(choix[a.id]) } : { motif: motifs[a.id] ?? '' }
+      const corps = action === 'accepter' ? { specialiteId: Number(choix[a.id]) } : { motif }
       const { data } = await api.put(`/cliniques/ma-clinique/admissions/${a.id}/${action}`, corps)
       setAdmissions((liste) => liste.map((x) => (x.id === a.id ? data : x)))
-      // accepter a pris un lit : on recharge les lits libres
+      setRefus(null)
+      setMotif('')
       if (action === 'accepter') { charger(); onChange?.() } // un lit en moins : le résumé se met à jour
     } catch (err) {
       setErreur(messageErreur(err))
@@ -57,38 +56,56 @@ export default function Admissions({ onChange }) {
     }
   }
 
-  const aTraiter = admissions?.filter((a) => a.statut === 'EN_ATTENTE') ?? []
-
   return (
-    <section className="validation">
-      <h2>Demandes reçues {aTraiter.length > 0 && <span className="app-compteur">{aTraiter.length} à traiter</span>}</h2>
-      {erreur && <div className="erreur">{erreur}</div>}
-      {admissions === null && !erreur && <p className="note">Chargement…</p>}
-      {admissions?.length === 0 && (
-        <p className="note">
-          Aucune demande pour l'instant. Elles arrivent quand un client réserve un ambulancier pour venir chez vous.
-        </p>
-      )}
+    <div className="ux-principal">
+      <section className="ux-carte">
+        <div className="ux-entete">
+          <h2>À traiter</h2>
+          {aTraiter.length > 0 && <span className="app-compteur">{aTraiter.length}</span>}
+          <span className="ux-droite">La plus récente en premier</span>
+        </div>
+        {erreur && <div className="erreur" style={{ marginTop: 10 }}>{erreur}</div>}
+        {admissions === null && !erreur && <p className="note">Chargement…</p>}
+        {admissions && aTraiter.length === 0 && (
+          <div className="ux-discret" style={{ marginTop: 8 }}>
+            Rien à traiter. Les demandes arrivent quand un client réserve un ambulancier pour venir chez vous.
+          </div>
+        )}
 
-      {admissions?.map((a) => {
-        const [libelle, classe] = STATUTS[a.statut] ?? [a.statut, '']
-        return (
-          <div key={a.id} className="admission">
-            <div className="demande">
+        {aTraiter.map((a, i) => (
+          <div key={a.id} className={`ux-demande${i === 0 ? ' nouvelle' : ''}`} style={{ display: 'block' }}>
+            <div className="ux-ligne">
+              {i === 0 && <span className="ux-nouvelle">Dernière arrivée</span>}
+              <span>Reçue {quand(a.dateReception)}</span>
+              <span className="ux-badge bleu">{TYPES[a.typeTransport] ?? a.typeTransport}</span>
+            </div>
+            <div className="ux-colonnes">
               <div>
-                <div>Patient depuis <b>{a.adresseDepart}</b></div>
-                <div className="note">
-                  Arrivée prévue le {formaterDate(a.dateSouhaitee)} · {TYPES[a.typeTransport] ?? a.typeTransport}
-                  <span className={`statut ${classe}`}>{libelle}</span>
-                </div>
-                {a.statut === 'ACCEPTEE' && <div className="note">Admis en {a.specialite} · le {formaterDate(a.dateReponse)}</div>}
-                {a.statut === 'REFUSEE' && <div className="note">Refusée{a.motifRefus ? ` : ${a.motifRefus}` : ''}</div>}
+                <div className="ux-discret">Patient</div>
+                <div className="ux-nom">{a.nomClient ?? 'Patient'}</div>
+                <div className="ux-discret">Depuis {a.adresseDepart}</div>
+              </div>
+              <div>
+                <div className="ux-discret">Transport</div>
+                <div style={{ fontWeight: 600, marginTop: 2 }}>{a.nomAmbulancier ?? 'Ambulancier réservé'}</div>
+                <div className="ux-discret">Arrivée prévue {quand(a.dateSouhaitee)}</div>
               </div>
             </div>
 
-            {a.statut === 'EN_ATTENTE' && (
-              <div className="reponse-admission">
-                <select value={choix[a.id] ?? ''} aria-label="Service qui reçoit le patient"
+            {refus === a.id ? (
+              <div className="ux-actions">
+                <label htmlFor={`motif-${a.id}`} className="ux-discret">Motif du refus</label>
+                <input id={`motif-${a.id}`} placeholder="Facultatif" value={motif} maxLength={255} autoFocus
+                       onChange={(e) => setMotif(e.target.value)} />
+                <button type="button" className="petit secondaire" onClick={() => { setRefus(null); setMotif('') }}>Annuler</button>
+                <button type="button" className="petit refuser" disabled={envoi === a.id} onClick={() => repondre(a, 'refuser')}>
+                  Confirmer le refus
+                </button>
+              </div>
+            ) : (
+              <div className="ux-actions">
+                <label htmlFor={`service-${a.id}`} className="ux-discret">Service</label>
+                <select id={`service-${a.id}`} value={choix[a.id] ?? ''}
                         onChange={(e) => setChoix({ ...choix, [a.id]: e.target.value })}>
                   <option value="">Choisir le service…</option>
                   {specialites.map((s) => (
@@ -97,20 +114,36 @@ export default function Admissions({ onChange }) {
                     </option>
                   ))}
                 </select>
-                <button className="petit" disabled={!choix[a.id] || envoi === a.id}
+                <button type="button" className="petit" disabled={!choix[a.id] || envoi === a.id}
                         onClick={() => repondre(a, 'accepter')}>
                   Accepter
                 </button>
-                <input placeholder="Motif du refus (facultatif)" value={motifs[a.id] ?? ''} maxLength={255}
-                       onChange={(e) => setMotifs({ ...motifs, [a.id]: e.target.value })} />
-                <button className="petit refuser" disabled={envoi === a.id} onClick={() => repondre(a, 'refuser')}>
-                  Refuser
+                <button type="button" className="petit refuser" onClick={() => { setRefus(a.id); setMotif('') }}>
+                  Refuser…
                 </button>
               </div>
             )}
           </div>
-        )
-      })}
-    </section>
+        ))}
+      </section>
+
+      <section className="ux-carte">
+        <h2>Traitées</h2>
+        <ListeRepliee elements={traitees} combien={5} vide="Aucune demande traitée pour l'instant." rendu={(a) => (
+          <div key={a.id} className="ux-ligne-liste">
+            <div className="haut">
+              <span>
+                <b>{a.nomClient ?? 'Patient'}</b>
+                {a.statut === 'ACCEPTEE' ? ` · ${a.specialite}` : a.motifRefus ? ` · ${a.motifRefus}` : ''}
+                {' · '}{quand(a.dateReponse)}
+              </span>
+              <span className={`ux-badge ${a.statut === 'ACCEPTEE' ? 'vert' : 'rouge'}`}>
+                {a.statut === 'ACCEPTEE' ? 'Acceptée' : 'Refusée'}
+              </span>
+            </div>
+          </div>
+        )} />
+      </section>
+    </div>
   )
 }

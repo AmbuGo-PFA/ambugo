@@ -94,7 +94,7 @@ class ReservationServiceTest {
         ArgumentCaptor<ReservationConfirmeeEvent> event = ArgumentCaptor.forClass(ReservationConfirmeeEvent.class);
         verify(evenements).publishEvent(event.capture());
         assertThat(event.getValue()).isEqualTo(
-                new ReservationConfirmeeEvent(5L, 6L, 1L, "amb-a", new BigDecimal("450")));
+                new ReservationConfirmeeEvent(5L, 6L, 1L, "amb-a", new BigDecimal("450"), "Youssef B.", null));
     }
 
     @Test

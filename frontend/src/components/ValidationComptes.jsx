@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import api, { messageErreur } from '../api.js'
+import { quand } from './ux.jsx'
 
 const LIBELLES = { AMBULANCIER: 'Ambulancier', GESTIONNAIRE_CLINIQUE: 'Clinique' }
 
 /** Liste des ambulanciers et cliniques en attente, pour l'administrateur. */
-export default function ValidationComptes() {
+export default function ValidationComptes({ onChange }) {
   const [comptes, setComptes] = useState([])
   const [erreur, setErreur] = useState('')
 
@@ -21,6 +22,7 @@ export default function ValidationComptes() {
     try {
       await api.put(`/users/admin/${id}/${action}`)
       setComptes((liste) => liste.filter((c) => c.id !== id))
+      onChange?.() // le compteur de l'onglet se met à jour
     } catch (err) {
       setErreur(messageErreur(err))
     }
@@ -35,7 +37,10 @@ export default function ValidationComptes() {
         <div key={c.id} className="compte">
           <div>
             <b>{c.prenom} {c.nom}</b> <span className="badge">{LIBELLES[c.role]}</span>
-            <div className="note">{c.email}{c.matricule ? ` · matricule ${c.matricule}` : ''}</div>
+            <div className="note">
+              {c.email}{c.telephone ? ` · ${c.telephone}` : ''}{c.matricule ? ` · matricule ${c.matricule}` : ''}
+              {c.dateCreation ? ` · inscrit ${quand(c.dateCreation)}` : ''}
+            </div>
           </div>
           <div className="actions">
             <button className="petit" onClick={() => decider(c.id, 'valider')}>Valider</button>

@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 public record DemandeDto(
         Long id,
         String clientId,
+        String nomClient,
         String adresseDepart,
         Double latDepart,
         Double lngDepart,
@@ -22,7 +23,7 @@ public record DemandeDto(
         LocalDateTime dateCreation
 ) {
     public static DemandeDto de(DemandeTransport d) {
-        return new DemandeDto(d.getId(), d.getClientId(),
+        return new DemandeDto(d.getId(), d.getClientId(), d.getNomClient(),
                 d.getAdresseDepart(), d.getLatDepart(), d.getLngDepart(),
                 d.getAdresseDestination(), d.getLatDestination(), d.getLngDestination(),
                 d.getCliniqueId(), d.getDateSouhaitee(), d.getTypeTransport(), d.getStatut(), d.getDateCreation());

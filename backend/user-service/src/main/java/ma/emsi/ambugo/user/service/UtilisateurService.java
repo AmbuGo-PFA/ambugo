@@ -1,5 +1,6 @@
 package ma.emsi.ambugo.user.service;
 
+import ma.emsi.ambugo.user.dto.ContactDto;
 import ma.emsi.ambugo.user.dto.InscriptionRequest;
 import ma.emsi.ambugo.user.dto.UtilisateurDto;
 import ma.emsi.ambugo.user.keycloak.KeycloakAdminClient;
@@ -79,6 +80,18 @@ public class UtilisateurService {
         return repo.findByKeycloakId(jwt.getSubject())
                 .map(UtilisateurDto::de)
                 .orElseGet(() -> UtilisateurDto.de(repo.save(depuisToken(jwt))));
+    }
+
+    /** Nom et téléphone des utilisateurs demandés (50 au plus), pour l'écran de l'autre partie. */
+    @Transactional(readOnly = true)
+    public List<ContactDto> contacts(List<String> keycloakIds) {
+        if (keycloakIds == null || keycloakIds.isEmpty()) {
+            return List.of();
+        }
+        if (keycloakIds.size() > 50) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "50 utilisateurs au plus");
+        }
+        return repo.findByKeycloakIdIn(keycloakIds).stream().map(ContactDto::de).toList();
     }
 
     @Transactional(readOnly = true)

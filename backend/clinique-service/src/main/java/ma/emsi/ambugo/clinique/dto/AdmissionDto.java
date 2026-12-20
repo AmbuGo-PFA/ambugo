@@ -10,6 +10,8 @@ public record AdmissionDto(
         Long id,
         Long demandeId,
         String nomClinique,
+        String nomClient,
+        String nomAmbulancier,
         String adresseDepart,
         String typeTransport,
         LocalDateTime dateSouhaitee,
@@ -23,6 +25,7 @@ public record AdmissionDto(
     public static AdmissionDto de(Admission a) {
         return new AdmissionDto(a.getId(), a.getDemandeId(),
                 a.getClinique() != null ? a.getClinique().getNom() : null,
+                a.getNomClient(), a.getNomAmbulancier(),
                 a.getAdresseDepart(), a.getTypeTransport(), a.getDateSouhaitee(), a.getStatut(),
                 a.getSpecialite() != null ? a.getSpecialite().getId() : null,
                 a.getSpecialite() != null ? a.getSpecialite().getNom() : null,

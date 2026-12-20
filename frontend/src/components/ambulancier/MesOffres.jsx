@@ -1,51 +1,46 @@
 import { useEffect, useState } from 'react'
-import api, { messageErreur } from '../../api.js'
+import { mad } from '../ux.jsx'
 
-const STATUTS_OFFRE = {
-  PROPOSEE: ['En attente du client', 'badge-bleu'],
-  ACCEPTEE: ['Acceptée', 'badge-vert'],
-  REFUSEE: ['Non retenue', 'badge-neutre'],
-  EXPIREE: ['Expirée', 'badge-neutre'],
+function compteARebours(secondes) {
+  const s = Math.max(0, secondes)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-function formaterHeure(iso) {
-  return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-}
-
-/** Offres envoyées par l'ambulancier (GET /offres/mes-offres). `rafraichir` change après chaque envoi. */
-export default function MesOffres({ rafraichir }) {
-  const [offres, setOffres] = useState(null)
-  const [erreur, setErreur] = useState('')
-
+/**
+ * Les offres de l'ambulancier qui attendent la réponse du client, avec le temps restant.
+ * Les offres expirées ou non retenues vont dans l'historique.
+ * offres : la liste de GET /offres/mes-offres (chargée par la page) ; recueA : quand elle a été reçue.
+ */
+export default function MesOffres({ offres, recueA }) {
+  const [maintenant, setMaintenant] = useState(Date.now())
   useEffect(() => {
-    let actif = true
-    const charger = () =>
-      api.get('/offres/mes-offres')
-        .then(({ data }) => { if (actif) { setOffres(data); setErreur('') } })
-        .catch((err) => { if (actif) setErreur(messageErreur(err)) })
-    charger()
-    const minuterie = setInterval(charger, 15000)
-    return () => { actif = false; clearInterval(minuterie) }
-  }, [rafraichir])
+    const horloge = setInterval(() => setMaintenant(Date.now()), 1000)
+    return () => clearInterval(horloge)
+  }, [])
+
+  const enAttente = (offres ?? [])
+    .map((o) => ({ ...o, reste: o.secondesRestantes - Math.floor((maintenant - recueA) / 1000) }))
+    .filter((o) => o.statut === 'PROPOSEE' && o.reste > 0)
 
   return (
-    <section className="bloc">
-      <h2 className="bloc-titre">Mes offres</h2>
-      {erreur && <div className="message-erreur" role="alert" style={{ marginTop: 10 }}>{erreur}</div>}
-      {offres === null && !erreur && <div className="texte-discret" style={{ marginTop: 8 }}>Chargement…</div>}
-      {offres?.length === 0 && <div className="texte-discret" style={{ marginTop: 8 }}>Vous n'avez encore envoyé aucun prix.</div>}
-      {offres?.map((o) => {
-        const [libelle, couleur] = STATUTS_OFFRE[o.statut] ?? [o.statut, 'badge-neutre']
-        return (
-          <div key={o.id} className="ligne-offre">
-            <div>
-              <div><b>{Number(o.prix).toFixed(2)} MAD</b> · demande n° {o.demandeId}</div>
-              <div className="texte-discret">Envoyée le {formaterHeure(o.dateCreation)}</div>
-            </div>
-            <span className={`badge-ecran ${couleur}`}>{libelle}</span>
+    <section className="ux-carte">
+      <h2>Mes offres en attente</h2>
+      {offres === null && <div className="ux-discret" style={{ marginTop: 8 }}>Chargement…</div>}
+      {offres && enAttente.length === 0 && (
+        <div className="ux-discret" style={{ marginTop: 8 }}>Aucune offre en attente du client.</div>
+      )}
+      {enAttente.map((o) => (
+        <div key={o.id} className="ux-ligne-liste">
+          <div className="haut">
+            <b>{mad(o.prix)}</b>
+            <span className="ux-badge jaune" aria-label="Temps restant">{compteARebours(o.reste)}</span>
           </div>
-        )
-      })}
+          <div className="ux-discret">
+            {o.nomClient ?? `Demande n° ${o.demandeId}`}
+            {o.adresseDepart ? ` · ${o.adresseDepart} → ${o.adresseDestination}` : ''}
+          </div>
+        </div>
+      ))}
     </section>
   )
 }

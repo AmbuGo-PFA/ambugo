@@ -12,4 +12,7 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     List<Reservation> findByClientIdOrderByDateCreationDesc(String clientId);
 
     List<Reservation> findByAmbulancierIdOrderByDateCreationDesc(String ambulancierId);
+
+    /** Supervision : les 20 dernières réservations. */
+    List<Reservation> findTop20ByOrderByDateCreationDesc();
 }
