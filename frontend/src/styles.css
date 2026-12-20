@@ -580,3 +580,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9DBBF2; outline-offs
 .ux-tableau .droite { text-align: right; }
 .ecran.ecran-large.ux-ecran { display: block; }
 button.secondaire { background: #FFFFFF; color: var(--texte); border: 1px solid var(--bordure-champ); }
+
+/* Espace ambulancier : la règle ".ecran button" (maquette mobile) remet tous les boutons à zéro.
+   On redonne leur style aux vrais boutons d'action de la page. */
+.ecran.ux-ecran button.petit,
+.ecran.ux-ecran .ux-gros-bouton { background: var(--primaire); color: #FFFFFF; border: 0; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.ecran.ux-ecran button.petit { padding: 9px 16px; font-size: 14px; }
+.ecran.ux-ecran .ux-gros-bouton { padding: 14px; font-size: 16px; font-weight: 700; }
+.ecran.ux-ecran button.petit:hover,
+.ecran.ux-ecran .ux-gros-bouton:hover { background: var(--primaire-fonce); }
+.ecran.ux-ecran button.refuser { background: #FFFFFF; color: var(--accent-texte); border: 1px solid #F4B4AE; }
+.ecran.ux-ecran button.refuser:hover { background: var(--accent-clair); }
+.ecran.ux-ecran button.petit:disabled,
+.ecran.ux-ecran .ux-gros-bouton:disabled { opacity: .6; cursor: default; }
