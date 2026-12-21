@@ -11,8 +11,9 @@ import ma.emsi.ambugo.ambulance.model.TypeTransport;
  */
 public record EnregistrementAmbulanceRequest(
         @NotBlank(message = "L'immatriculation est obligatoire")
-        @Pattern(regexp = "^[0-9A-Za-z\\u0600-\\u06FF\\- ]{3,20}$",
-                 message = "Immatriculation invalide (ex. 12345-A-6)") String immatriculation,
+        // plaque marocaine : numéro (1 à 5 chiffres), lettre (arabe ou latine), région (1 à 2 chiffres)
+        @Pattern(regexp = "^\\s*\\d{1,5}\\s*[-|/ ]\\s*([A-Za-z]|[\\u0621-\\u064A]\\u0640?)\\s*[-|/ ]\\s*\\d{1,2}\\s*$",
+                 message = "Immatriculation invalide : numéro, lettre, région (ex. 12345-A-6 ou 12345-أ-6)") String immatriculation,
 
         @NotNull(message = "Le type d'ambulance est obligatoire") TypeTransport type
 ) {}

@@ -89,9 +89,9 @@ public class AmbulanceService {
 
     /** " 12345 - a -6 " devient "12345-A-6" : deux saisies différentes de la même plaque sont reconnues. */
     static String normaliser(String immatriculation) {
+        // « 12345 | a / 6 » ou « 12345 a 6 » -> « 12345-A-6 »
         return immatriculation.trim()
-                .replaceAll("\\s*-\\s*", "-")
-                .replaceAll("\\s+", " ")
+                .replaceAll("\\s*[-|/]\\s*|\\s+", "-")
                 .toUpperCase(Locale.ROOT);
     }
 }

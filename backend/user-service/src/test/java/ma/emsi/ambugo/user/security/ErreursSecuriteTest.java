@@ -1,5 +1,6 @@
 package ma.emsi.ambugo.user.security;
 
+import ma.emsi.ambugo.user.service.DossierAmbulancierService;
 import ma.emsi.ambugo.user.service.UtilisateurService;
 import ma.emsi.ambugo.user.web.UtilisateurController;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +29,10 @@ class ErreursSecuriteTest {
 
     @Autowired
     private MockMvc mvc;
+
+    /** Le contrôleur utilise aussi le service des dossiers ambulanciers (pièces justificatives). */
+    @MockBean
+    private DossierAmbulancierService dossiers;
 
     @MockBean
     private UtilisateurService service;

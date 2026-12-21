@@ -40,6 +40,18 @@ public class Utilisateur {
     @Column(length = 50)
     private String matricule;
 
+    /** Ambulancier : plaque de son ambulance (format marocain normalisé, ex. 12345-A-6). */
+    @Column(length = 20)
+    private String immatriculation;
+
+    /** Ambulancier : ASSIS, ALLONGE ou MEDICALISE. */
+    @Column(name = "type_ambulance", length = 20)
+    private String typeAmbulance;
+
+    /** Motif donné par l'administrateur s'il refuse le compte. */
+    @Column(name = "motif_refus")
+    private String motifRefus;
+
     @Column(name = "note_moyenne")
     private Double noteMoyenne;
 
@@ -71,4 +83,11 @@ public class Utilisateur {
     public Double getNoteMoyenne() { return noteMoyenne; }
     public void setNoteMoyenne(Double noteMoyenne) { this.noteMoyenne = noteMoyenne; }
     public LocalDateTime getDateCreation() { return dateCreation; }
+
+    public String getImmatriculation() { return immatriculation; }
+    public void setImmatriculation(String immatriculation) { this.immatriculation = immatriculation; }
+    public String getTypeAmbulance() { return typeAmbulance; }
+    public void setTypeAmbulance(String typeAmbulance) { this.typeAmbulance = typeAmbulance; }
+    public String getMotifRefus() { return motifRefus; }
+    public void setMotifRefus(String motifRefus) { this.motifRefus = motifRefus; }
 }

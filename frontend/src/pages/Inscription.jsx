@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from 'react-oidc-context'
 import api, { messageErreur } from '../api.js'
 import Logo from '../components/Logo.jsx'
+import '../documents.css'
 
 const ROLES = [
   { valeur: 'CLIENT', libelle: 'Client' },
@@ -11,6 +12,18 @@ const ROLES = [
 ]
 
 const VIDE = { nom: '', prenom: '', email: '', telephone: '', motDePasse: '', matricule: '' }
+const AMBULANCE_VIDE = { immatriculation: '', typeAmbulance: 'ASSIS', dateExpirationAssurance: '' }
+
+/** Pièces de l'ambulancier : le nom de la partie attendue par le backend, et si elle est obligatoire. */
+const PIECES = [
+  { cle: 'photoAmbulance', libelle: "Photo de l'ambulance", aide: 'La plaque doit être lisible.', obligatoire: true, photo: true },
+  { cle: 'carteGrise', libelle: 'Carte grise', obligatoire: true },
+  { cle: 'permis', libelle: 'Permis de conduire', obligatoire: true },
+  { cle: 'assurance', libelle: "Attestation d'assurance", obligatoire: true },
+  { cle: 'agrement', libelle: 'Agrément du ministère de la Santé', aide: 'Accélère la validation de votre compte.', obligatoire: false },
+]
+const TAILLE_MAX = 5 * 1024 * 1024
+const TYPES_AMBULANCE = { ASSIS: 'Assis', ALLONGE: 'Allongé', MEDICALISE: 'Médicalisé' }
 
 /** Panneau bleu nuit de gauche, commun avec la maquette « Connexion · bleu et rouge ». */
 function PanneauMarque() {
@@ -38,18 +51,40 @@ export default function Inscription() {
   const auth = useAuth()
   const [role, setRole] = useState('CLIENT')
   const [form, setForm] = useState(VIDE)
+  const [ambulance, setAmbulance] = useState(AMBULANCE_VIDE)
+  const [pieces, setPieces] = useState({}) // cle -> File
   const [erreur, setErreur] = useState('')
   const [chargement, setChargement] = useState(false)
   const [cree, setCree] = useState(null)
 
   const changer = (champ) => (e) => setForm({ ...form, [champ]: e.target.value })
+  const changerAmbulance = (champ) => (e) => setAmbulance({ ...ambulance, [champ]: e.target.value })
+
+  function choisirPiece(cle, fichier) {
+    setErreur('')
+    if (fichier && fichier.size > TAILLE_MAX) {
+      setErreur(`${PIECES.find((p) => p.cle === cle).libelle} : 5 Mo au plus.`)
+      return
+    }
+    setPieces({ ...pieces, [cle]: fichier })
+  }
+
+  /** Ambulancier : formulaire en plusieurs parties (données, ambulance, pièces). Les autres : JSON. */
+  function corpsInscription() {
+    if (role !== 'AMBULANCIER') return { ...form, role }
+    const donnees = new FormData()
+    donnees.append('donnees', new Blob([JSON.stringify({ ...form, role })], { type: 'application/json' }))
+    donnees.append('ambulance', new Blob([JSON.stringify(ambulance)], { type: 'application/json' }))
+    Object.entries(pieces).forEach(([cle, fichier]) => { if (fichier) donnees.append(cle, fichier) })
+    return donnees
+  }
 
   async function envoyer(e) {
     e.preventDefault()
     setErreur('')
     setChargement(true)
     try {
-      const { data } = await api.post('/users/inscription', { ...form, role })
+      const { data } = await api.post('/users/inscription', corpsInscription())
       setCree(data)
     } catch (err) {
       setErreur(messageErreur(err))
@@ -111,8 +146,47 @@ export default function Inscription() {
 
             {role === 'AMBULANCIER' && (
               <>
-                <label htmlFor="matricule">Matricule (agrément)</label>
+                <label htmlFor="matricule">Numéro d'agrément</label>
                 <input id="matricule" value={form.matricule} onChange={changer('matricule')} required />
+
+                <h3 className="titre-partie">Votre ambulance</h3>
+                <div className="ligne">
+                  <div>
+                    <label htmlFor="immatriculation">Immatriculation</label>
+                    <input id="immatriculation" value={ambulance.immatriculation} placeholder="12345-A-6" required
+                           onChange={changerAmbulance('immatriculation')} />
+                    <span className="note">Numéro, lettre, région (ex. 12345-A-6)</span>
+                  </div>
+                  <div>
+                    <label htmlFor="typeAmbulance">Type d'ambulance</label>
+                    <select id="typeAmbulance" value={ambulance.typeAmbulance} onChange={changerAmbulance('typeAmbulance')}>
+                      {Object.entries(TYPES_AMBULANCE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <h3 className="titre-partie">Vos documents</h3>
+                <p className="note" style={{ marginTop: 0 }}>
+                  Photo ou PDF, 5 Mo au plus par document. Seul l'administrateur d'AmbuGo les consulte, pour vérifier
+                  votre compte (loi 09-08 sur la protection des données personnelles).
+                </p>
+                {PIECES.map((p) => (
+                  <div key={p.cle} className="piece">
+                    <label htmlFor={p.cle}>{p.libelle}{p.obligatoire ? '' : ' (facultatif)'}</label>
+                    {p.aide && <span className="note">{p.aide}</span>}
+                    <input id={p.cle} type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                           capture={p.photo ? 'environment' : undefined} required={p.obligatoire}
+                           onChange={(e) => choisirPiece(p.cle, e.target.files[0])} />
+                    {p.cle === 'assurance' && (
+                      <>
+                        <label htmlFor="dateExpirationAssurance">Fin de validité de l'assurance</label>
+                        <input id="dateExpirationAssurance" type="date" required value={ambulance.dateExpirationAssurance}
+                               min={new Date().toISOString().slice(0, 10)}
+                               onChange={changerAmbulance('dateExpirationAssurance')} />
+                      </>
+                    )}
+                  </div>
+                ))}
               </>
             )}
 
@@ -120,7 +194,11 @@ export default function Inscription() {
             <input id="motDePasse" type="password" value={form.motDePasse} onChange={changer('motDePasse')} minLength={8} required />
 
             {role !== 'CLIENT' && (
-              <p className="note">Votre compte sera vérifié par un administrateur avant activation.</p>
+              <p className="note">
+                {role === 'AMBULANCIER'
+                  ? "Un administrateur vérifie vos documents avant d'activer votre compte."
+                  : 'Votre compte sera vérifié par un administrateur avant activation.'}
+              </p>
             )}
 
             <button type="submit" disabled={chargement}>

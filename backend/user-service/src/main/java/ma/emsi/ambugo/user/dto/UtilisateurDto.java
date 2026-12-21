@@ -15,10 +15,14 @@ public record UtilisateurDto(
         Role role,
         StatutCompte statut,
         String matricule,
-        LocalDateTime dateCreation
+        LocalDateTime dateCreation,
+        String immatriculation,
+        String typeAmbulance,
+        String motifRefus
 ) {
     public static UtilisateurDto de(Utilisateur u) {
         return new UtilisateurDto(u.getId(), u.getNom(), u.getPrenom(), u.getEmail(), u.getTelephone(),
-                u.getRole(), u.getStatut(), u.getMatricule(), u.getDateCreation());
+                u.getRole(), u.getStatut(), u.getMatricule(), u.getDateCreation(),
+                u.getImmatriculation(), u.getTypeAmbulance(), u.getMotifRefus());
     }
 }

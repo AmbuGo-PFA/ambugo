@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import api, { messageErreur } from '../../api.js'
 import { TYPES } from '../MesDemandes.jsx'
 
@@ -18,6 +18,14 @@ export default function EnregistrerAmbulance({ onEnregistree }) {
   const [type, setType] = useState('ASSIS')
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
+
+  // l'immatriculation et le type donnés à l'inscription (vérifiés par l'administrateur) sont repris
+  useEffect(() => {
+    api.get('/users/me').then(({ data }) => {
+      if (data.immatriculation) setImmatriculation(data.immatriculation)
+      if (data.typeAmbulance) setType(data.typeAmbulance)
+    }).catch(() => {})
+  }, [])
 
   async function envoyer(e) {
     e.preventDefault()
