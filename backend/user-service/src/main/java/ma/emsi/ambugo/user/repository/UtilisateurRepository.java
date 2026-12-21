@@ -11,6 +11,7 @@ import java.util.Optional;
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
     Optional<Utilisateur> findByKeycloakId(String keycloakId);
     boolean existsByEmail(String email);
+    boolean existsByImmatriculationAndStatutNot(String immatriculation, StatutCompte statut);
     List<Utilisateur> findByKeycloakIdIn(Collection<String> keycloakIds);
     List<Utilisateur> findByStatutOrderByDateCreationAsc(StatutCompte statut);
 }

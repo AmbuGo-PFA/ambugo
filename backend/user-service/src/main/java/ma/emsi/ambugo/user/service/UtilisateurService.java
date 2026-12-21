@@ -106,14 +106,22 @@ public class UtilisateurService {
         Utilisateur u = trouver(id);
         keycloak.changerActivation(u.getKeycloakId(), true);
         u.setStatut(StatutCompte.ACTIF);
+        u.setMotifRefus(null);
         return UtilisateurDto.de(u);
     }
 
     @Transactional
     public UtilisateurDto refuser(Long id) {
+        return refuser(id, null);
+    }
+
+    /** Refus avec un motif (montré à la personne si elle se réinscrit ou contacte l'équipe). */
+    @Transactional
+    public UtilisateurDto refuser(Long id, String motif) {
         Utilisateur u = trouver(id);
         keycloak.changerActivation(u.getKeycloakId(), false);
         u.setStatut(StatutCompte.REFUSE);
+        u.setMotifRefus(motif == null || motif.isBlank() ? null : motif.trim());
         return UtilisateurDto.de(u);
     }
 

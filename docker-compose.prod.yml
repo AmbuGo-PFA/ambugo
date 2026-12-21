@@ -67,6 +67,9 @@ services:
     <<: *service-spring
     build: { context: ./backend, args: { SERVICE: user-service } }
     image: ambugo/user-service
+    volumes:
+      # pièces des ambulanciers (carte grise, permis…) : gardées entre deux déploiements
+      - user-documents:/root/ambugo-documents
 
   demande-service:
     <<: *service-spring
@@ -108,5 +111,6 @@ services:
       - gateway-service
 
 volumes:
+  user-documents:
   caddy-data:
   caddy-config:
